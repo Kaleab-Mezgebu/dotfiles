@@ -1,7 +1,6 @@
 @import "colors.css"; /* written by the theme switcher */
 @import "clock.css"; /* the clock and its moving border line */
 @import "music.css"; /* the music */
-@import "music-back.css"; /* and its background, only on busy wallpapers */
 @import "status.css"; /* the Wi-Fi, volume, brightness and battery icons */
 
 /* --- Global Styles --- */

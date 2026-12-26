@@ -124,7 +124,7 @@ ShellRoot {
         running: true
         environment: ({ LC_ALL: "C.UTF-8" })
         command: ["sh", "-c",
-            "nmcli radio wifi; dunstctl is-paused || echo false; brightnessctl -e2 -m | head -n1 | cut -d, -f4;"
+            "nmcli radio wifi 2>/dev/null || echo disabled; dunstctl is-paused || echo false; brightnessctl -c backlight -e2 -m 2>/dev/null | head -n1 | cut -d, -f4 | grep . || echo none;"
             + "nmcli -t -f TYPE,NAME connection show --active | sed -n 's/^802-11-wireless://p' | head -n1"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -132,6 +132,7 @@ ShellRoot {
                 if (l.length < 4) return;
                 root.wifiOn = l[0] !== "disabled";
                 root.dnd = l[1] === "true";
+                brightness.visible = l[2] !== "none";       // a separate monitor has no brightness to set
                 if (!brightness.dragging && !brightnessSet.running) brightness.value = parseInt(l[2]) / 100 || 0;
                 root.wifiName = l[3].replace(/\\(.)/g, "$1");
             }
@@ -154,7 +155,7 @@ ShellRoot {
             want = percent;
             if (running || want === sent) return;
             sent = want;
-            command = ["brightnessctl", "-q", "-e2", "-n1200", "set", want + "%"];
+            command = ["brightnessctl", "-c", "backlight", "-q", "-e2", "-n1200", "set", want + "%"];
             running = true;
         }
         onExited: Qt.callLater(() => { if (want !== sent) send(want); else sent = -1; })
@@ -638,6 +639,7 @@ ShellRoot {
                             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                             spacing: 11
                             RowLayout {
+                                visible: root.battery?.isPresent ?? false       // not on a desktop computer
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 2
                                 Layout.rightMargin: 2

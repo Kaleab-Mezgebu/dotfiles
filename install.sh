@@ -59,19 +59,23 @@ if [ -n "$packages" ] && [ -z "$dry" ]; then
         fi
     fi
 fi
-for need in rsync ffmpeg python3 jq; do command -v $need >/dev/null || stop "$need is missing. Run ./install.sh without --files."; done
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || stop "Python 3.9 or newer is needed."
+if [ -z "$dry" ]; then      # a dry run also works before anything is installed
+    for need in rsync ffmpeg python3 jq; do command -v $need >/dev/null || stop "$need is missing. Run ./install.sh without --files."; done
+    python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || stop "Python 3.9 or newer is needed."
+fi
 
 # ---- Files
+different() { (cd "$1" && find . \( -type f -o -type l \) -printf '%P\n' | sort | while IFS= read -r file; do
+    cmp -s "$file" "$2/$file" || echo "$3/$file"
+done); }
 changes=$(
-    rsync -rlpcni config/ ~/.config/
-    rsync -rlpcni local/ ~/.local/
-    [ -z "$nvim" ] || rsync -rlpcni extras/nvim/ ~/.config/nvim/
+    different config ~/.config "~/.config"
+    different local ~/.local "~/.local"
+    [ -z "$nvim" ] || different extras/nvim ~/.config/nvim "~/.config/nvim"
 )
-changes=$(grep -E '^[<>c][fL]' <<< "$changes" || true)
 if [ -n "$changes" ]; then
     say "$(wc -l <<< "$changes") files are new or different:"
-    awk 'NR <= 25 { $1 = ""; print "  " $0 } NR == 26 { print "   ..." }' <<< "$changes"
+    awk 'NR <= 25 { print "  " $0 } NR == 26 { print "  ..." }' <<< "$changes"
     [ -z "$dry" ] || exit 0
     ask "Copy them? Replaced files are kept." || stop "Stopped; no files were changed."
     backup=~/dotfiles-backup-$(date +%Y%m%d-%H%M%S)
@@ -106,7 +110,7 @@ fi
 current=$(jq -r .path ~/.config/theme/current.json 2>/dev/null || true)
 [ -f "$current" ] || current=$wallpapers/dusk-hills.png
 python3 ~/.config/theme/theme.py apply "$current" || echo "Some apps could not be coloured; see above. The rest works."
-for made in waybar/colors.css waybar/music-back.css rofi/colors.rasi kitty/theme.conf hypr/theme-colors.lua; do
+for made in waybar/colors.css rofi/colors.rasi kitty/theme.conf hypr/theme-colors.lua; do
     [ -s ~/.config/$made ] || stop "~/.config/$made was not made, so the desktop would not start properly. Please report this with the messages above."
 done
 
@@ -131,4 +135,5 @@ fi
 say "Done"
 [ -z "$restart" ] || echo "Restart the computer first, so the NVIDIA driver is used."
 echo "Log out and choose \"Hyprland (uwsm-managed)\" on the login screen."
+echo "Without a login screen, log in and run: uwsm start hyprland-uwsm.desktop"
 echo "Super + / shows all shortcuts. Your own changes go in ~/.config/hypr/user.lua."

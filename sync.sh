@@ -12,7 +12,7 @@ skip=(
     --exclude=/theme/{boot,system,original,onlyoffice-plugin,connect.py}
     # Written by the theme engine for the current wallpaper
     --exclude=/theme/{current.json,spotify.json,wallpaper.tdesktop-theme}
-    --exclude=/waybar/{colors,music-back}.css --exclude=/rofi/colors.rasi --exclude=/kitty/theme.conf
+    --exclude=/waybar/colors.css --exclude=/rofi/colors.rasi --exclude=/kitty/theme.conf
     --exclude=/dunst/dunstrc.d/90-theme.conf --exclude=/btop/themes/wallpaper.theme --exclude=/hypr/theme-colors.lua
     # Drafts and leftovers
     --exclude=/quickshell/{shell.qml,toggle-claude.sh,clock-faces,music-faces} --exclude=/waybar/V22.png

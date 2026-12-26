@@ -64,8 +64,7 @@ def screen_size():
 
 def clear_colour(accent, thumb, x, w, screen):
     """Colour for something on the bare wallpaper, x to x + w along the bar. The accent if it is
-    clear there, else the same hue made just light or dark enough to stand out.
-    Also says how clear that is (a contrast ratio)."""
+    clear there, else the same hue made just light or dark enough to stand out."""
     y, h = 0, 22                               # the bar
     wide, high = screen
     raw = subprocess.run(
@@ -74,7 +73,7 @@ def clear_colour(accent, thumb, x, w, screen):
          f"crop={w}:{h}:{x}:{y},scale={w // 2}:{h // 2}:flags=area,format=rgb24",
          "-frames:v", "1", "-f", "rawvideo", "-"], capture_output=True, timeout=20).stdout
     if not raw:
-        return accent, 0
+        return accent
 
     def light(r, g, b):
         return 0.2126 * palette.LIN[r] + 0.7152 * palette.LIN[g] + 0.0722 * palette.LIN[b]
@@ -89,26 +88,18 @@ def clear_colour(accent, thumb, x, w, screen):
     L, a, b = palette.rgb_to_oklab(*bytes.fromhex(accent[1:]))
     shades = [accent] + [palette.oklch_hex(l / 100, math.hypot(a, b), math.degrees(math.atan2(b, a)))
                          for l in sorted(range(14, 98, 2), key=lambda l: abs(l / 100 - L))]
-    best = next((s for s in shades if contrast(s) >= 4.5), None) or max(shades, key=contrast)
-    return best, contrast(best)
+    return next((s for s in shades if contrast(s) >= 4.5), None) or max(shades, key=contrast)
 
 
 def waybar(c):
-    c, clear = {**c}, {}
+    c = {**c}
     screen = screen_size()
     for name, x, w in (("spark", screen[0] - 199, 50), ("tune", 50, 300)):    # the Claude icon, the music
         try:
-            c[name], clear[name] = clear_colour(
+            c[name] = clear_colour(
                 c["accent"], json.loads((HERE / "current.json").read_text())["thumb"], x, w, screen)
         except Exception:                      # never lose the bar's colours over one of these
-            c[name], clear[name] = c["accent"], 0
-    # Where the wallpaper is too busy to read the music on, it gets the bar's own background
-    busy = clear["tune"] < 4.5
-    if busy:
-        c["tune"] = c["bg"]
-    write_atomic(CONFIG / "waybar/music-back.css", "/* Written by the theme switcher: "
-                 + ("this wallpaper is busy behind the music */\n" + (CONFIG / "waybar/music-shape.css").read_text()
-                    if busy else "the music needs no background here */\n"))
+            c[name] = c["accent"]
     write_atomic(CONFIG / "waybar/colors.css",
                  "/* Written by the theme switcher */\n"
                  + "".join(f"@define-color {k} {v};\n" for k, v in c.items()))
