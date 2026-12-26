@@ -159,7 +159,7 @@ def find_files():
     files = {}
     for top in FOLDERS:
         for folder, folders, names in os.walk(top, followlinks=False):
-            folders[:] = [d for d in folders if not d.startswith(".") and d.lower() not in ("sample", "samples", "node_modules", "$recycle.bin")]
+            folders[:] = [d for d in folders if not d.startswith(".") and d.lower() not in ("sample", "samples", "recordings", "node_modules", "$recycle.bin")]
             for n in names:
                 if os.path.splitext(n)[1].lower() in VIDEO and not n.startswith(".") and not re.search(r"\bsample\b", n, re.I):
                     p = os.path.realpath(os.path.join(folder, n))

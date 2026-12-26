@@ -12,6 +12,21 @@ hl.layer_rule({
 	ignore_alpha = 0.4, -- so the blur leaves with the backdrop
 })
 
+-- Overview: all workspaces and their windows
+hl.bind(mainMod .. " + O", hl.dsp.exec_cmd("~/.config/quickshell/overview/toggle.sh"), { description = "Overview of all windows" })
+hl.gesture({
+	fingers = 3,
+	direction = "up",
+	action = function()
+		hl.exec_cmd("~/.config/quickshell/overview/toggle.sh")
+	end,
+})
+hl.layer_rule({
+	name = "overview",
+	match = { namespace = "^overview$" },
+	no_anim = true, -- it has its own animations
+})
+
 -- Control panel, Wi-Fi, wallpapers, volume display, shortcuts
 hl.layer_rule({
 	name = "control-panel",

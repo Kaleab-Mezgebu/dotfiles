@@ -154,7 +154,8 @@ def dunst(c):
                  f'[urgency_low]\n{soft}    frame_color = "{edge}"\n'
                  f'[urgency_normal]\n{soft}    frame_color = "{edge}"\n'
                  f'[urgency_critical]\n{soft}    frame_color = "{c["red"]}"\n')
-    quiet("dunstctl", "reload")
+    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "dunst"], stdout=subprocess.DEVNULL).returncode == 0:
+        quiet("dunstctl", "reload")            # asking would start it, which fails without a desktop
 
 
 def kitty(c):

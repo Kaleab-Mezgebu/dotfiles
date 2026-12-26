@@ -6,12 +6,14 @@
 
 [Features](#features) · [Installation](#installation) · [First steps](#first-steps) · [Keybindings](#keybindings) · [Graphics cards](#graphics-cards) · [Theming](#theming) · [Going back](#going-back) · [Licence](#licence)
 
-![Desktop with a terminal](screenshots/desktop.png)
+![The colours following the wallpaper](screenshots/demo.gif)
 
 </div>
 
-| Launcher | Theme switcher |
+| Desktop | Overview: every window at once |
 | --- | --- |
+| ![Desktop with a terminal](screenshots/desktop.png) | ![Overview](screenshots/overview.png) |
+| **Launcher** | **Theme switcher** |
 | ![Launcher](screenshots/launcher.png) | ![Theme switcher](screenshots/themes.png) |
 | **Clock and calendar** | **The same desktop, another wallpaper** |
 | ![Clock and calendar](screenshots/clock.png) | ![Another theme](screenshots/other.png) |
@@ -21,8 +23,11 @@
 - **One wallpaper, one theme.** Choosing a wallpaper builds a palette from it and recolours the bar, launcher, terminal, notifications, file manager and more, without logging out.
 - **Over 220 wallpapers, ready to use.** Each one already has its theme, sorted by colour in the theme switcher.
 - **Shortcuts you can change by clicking.** Press `Super` + `/`, click a shortcut and press the new keys. Add your own for any program, website or command.
+- **See every window at once.** `Super` + `O` or three fingers up shows all workspaces. Type to find a window, or drag it to another workspace.
+- **Everyday tools on a key.** Film the screen, copy the text out of any picture, search emojis, pick a colour, reuse something you copied earlier.
 - **Custom Quickshell panels.** Control panel, Wi-Fi, clock and calendar with a timer, wallpaper picker, film library, volume and brightness display, lock screen and screensaver.
 - **Safe when you walk away.** It locks when idle and before sleep, and warns when the battery is low.
+- **Easy to leave again.** One command updates it, one command removes it and brings your old files back.
 - **Easy to read.** Hyprland is set up in Lua, one short file per part, and `Super` + `/` lists every shortcut.
 
 | Part | Used here |
@@ -38,6 +43,7 @@
 | Wallpaper | awww |
 | Idle handling, night light | hypridle, hyprsunset |
 | Clipboard history, screenshots | cliphist, grim, slurp |
+| Filming, text from the screen, emojis | wf-recorder, tesseract, rofi-emoji |
 | Editor, optional | Neovim ([LazyVim](https://www.lazyvim.org)) |
 
 ## Installation
@@ -46,7 +52,7 @@ You need Arch Linux, or a distribution based on it, and a Hyprland version that 
 
 ```sh
 sudo pacman -Syu --needed git      # a minimal Arch does not have git yet; this also updates the system
-git clone https://github.com/Kaleab-Mezgebu/dotfiles.git ~/dotfiles
+git clone --depth 1 https://github.com/Kaleab-Mezgebu/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ./install.sh --dry-run      # only shows what would change
 ./install.sh                # installs; asks before each step
@@ -59,6 +65,7 @@ Then log out and choose **Hyprland (uwsm-managed)** on the login screen. Without
 | `--dry-run` | Show which files would change, and stop |
 | `--files` | Skip the packages |
 | `--nvim` | Also install the Neovim setup |
+| `--update` | First get the newest version |
 | `--yes` | Don't ask |
 
 What the installer does:
@@ -71,12 +78,14 @@ What the installer does:
 
 Apart from the packages, nothing outside your home folder is touched. Running it again is safe.
 
+**To update later,** run `~/dotfiles/install.sh --update`. It shows what is new and keeps a copy of every file it replaces. **To remove everything,** see [Going back](#going-back).
+
 > [!NOTE]
 > The network and Bluetooth buttons need their system services. If they are not running yet:
 > `sudo systemctl enable --now NetworkManager bluetooth`. Use only one network manager at a time.
 
 > [!WARNING]
-> So far this has only been used on one laptop with Intel graphics. The installer was tested in an empty home folder, and the steps for AMD and NVIDIA cards have not been tried on real ones yet. If something goes wrong on yours, please open an issue.
+> So far this has only been used on one laptop with Intel graphics. The installer, the update and the removal were tested on a fresh Arch in a virtual machine. The steps for AMD and NVIDIA cards have not been tried on real ones yet. If something goes wrong on yours, please open an issue.
 
 ## First steps
 
@@ -121,12 +130,17 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 | `Super` + `M` | Control panel |
 | `Super` + `W` | Theme switcher |
 | `Super` + `T` | Wallpaper picker |
+| `Super` + `O` | Overview of all windows |
 | `Super` + `F` | Films |
 | `Super` + `L` | Lock the screen |
 | `Super` + `Shift` + `L` | Log out, after asking |
 | `Print` or `Super` + `Shift` + `S` | Screenshot of an area, saved and copied |
 | `Shift` + `Print` | Screenshot of the whole screen |
 | `Super` + `Shift` + `V` | Clipboard history |
+| `Super` + `.` | Emojis |
+| `Super` + `Shift` + `T` | Copy the text in an area of the screen |
+| `Super` + `Shift` + `R` | Film an area; again to stop |
+| `Super` + `Ctrl` + `R` | Film the whole screen; again to stop |
 | `Super` + `Shift` + `C` | Pick a colour |
 
 <details>
@@ -148,7 +162,8 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 | `Super` + `G`, then `Super` + `Tab` | Group windows as tabs, next tab |
 | `Super` + `1`–`0` | Go to workspace 1–10 |
 | `Super` + `Shift` + `1`–`0` | Move window to workspace 1–10 |
-| `Super` + scroll, or three-finger swipe | Previous / next workspace |
+| `Super` + scroll, or three fingers sideways | Previous / next workspace |
+| Three fingers up | Overview of all windows |
 | `Super` + `S` | Toggle scratchpad |
 | `Super` + `Shift` + `M` | Move window to scratchpad |
 
@@ -199,14 +214,14 @@ These files are generated, so edits to them are lost at the next theme change: `
 ## Going back
 
 ```sh
-cp -r ~/dotfiles-backup-<date>/config/. ~/.config/
-cp -r ~/dotfiles-backup-<date>/local/. ~/.local/       # only if this folder exists
-systemctl --user disable hypridle.service battery-warning.service
-rm ~/.config/systemd/user/graphical-session.target.wants/plasma-polkit-agent.service
-rm ~/.config/environment.d/90-theme.conf
+cd ~/dotfiles
+./uninstall.sh --dry-run    # only shows what would happen
+./uninstall.sh              # asks first
 ```
 
-`gtk-theme.txt` in the backup holds the command that restores your GTK theme. If you had no `hyprland.lua` before, delete or rename the new one, because Hyprland prefers it over `hyprland.conf`.
+This removes the desktop's files and puts back the ones you had before, including your GTK theme. Nothing is thrown away: what it removes goes to `~/dotfiles-removed-<date>`. Your own `user.lua` and `shortcuts.conf` stay in `~/.config/hypr`, and so do pictures you added.
+
+The packages stay too, because other programs may need them by now. It lists the ones that were installed for this desktop, so you can remove what you don't want.
 
 ## Credits
 

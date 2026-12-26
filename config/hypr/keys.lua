@@ -103,12 +103,17 @@ bind(mainMod .. " + L", "Lock the screen", hl.dsp.exec_cmd("~/.config/quickshell
 bind(mainMod .. " + SHIFT + L", "Log out", hl.dsp.exec_cmd(scripts .. "logout.sh"))
 bind(mainMod .. " + slash", "Shortcuts", hl.dsp.exec_cmd("~/.config/quickshell/shortcuts/toggle.sh"))
 bind(mainMod .. " + SHIFT + V", "Clipboard history", hl.dsp.exec_cmd(scripts .. "clipboard.sh"))
+bind(mainMod .. " + period", "Emojis", hl.dsp.exec_cmd(scripts .. "emoji.sh"))
 bind(mainMod .. " + SHIFT + C", "Pick a colour from the screen", hl.dsp.exec_cmd("hyprpicker -a"))
 
--- Screenshots
+-- Screenshots, text and films
 bind("Print", "Screenshot of an area", hl.dsp.exec_cmd(scripts .. "screenshot.sh area"))
 bind(mainMod .. " + SHIFT + S", "Screenshot of an area", hl.dsp.exec_cmd(scripts .. "screenshot.sh area"))
 bind("SHIFT + Print", "Screenshot of the whole screen", hl.dsp.exec_cmd(scripts .. "screenshot.sh screen"))
+
+bind(mainMod .. " + SHIFT + T", "Copy text from the screen", hl.dsp.exec_cmd(scripts .. "copy-text.sh"))
+bind(mainMod .. " + SHIFT + R", "Film an area, or stop", hl.dsp.exec_cmd(scripts .. "record.sh area"))
+bind(mainMod .. " + CTRL + R", "Film the whole screen, or stop", hl.dsp.exec_cmd(scripts .. "record.sh screen"))
 
 -- Windows
 shortcuts.section("Windows")

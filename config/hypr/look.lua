@@ -117,3 +117,6 @@ hl.config({
 		mouse_move_enables_dpms = true,
 	},
 })
+
+-- No window about what is new after every Hyprland update
+hl.config({ ecosystem = { no_update_news = true } })
