@@ -108,7 +108,7 @@ if [ ! -f ~/.config/theme/current.json ]; then
     if [ -d "$before" ]; then echo "The colour settings of other apps are also in $before"; fi
 fi
 current=$(jq -r .path ~/.config/theme/current.json 2>/dev/null || true)
-[ -f "$current" ] || current=$wallpapers/dusk-hills.png
+[ -f "$current" ] || current=$wallpapers/green-porsche.jpg
 python3 ~/.config/theme/theme.py apply "$current" || echo "Some apps could not be coloured; see above. The rest works."
 for made in waybar/colors.css rofi/colors.rasi kitty/theme.conf hypr/theme-colors.lua; do
     [ -s ~/.config/$made ] || stop "~/.config/$made was not made, so the desktop would not start properly. Please report this with the messages above."
