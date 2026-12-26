@@ -1,0 +1,18 @@
+[Icons]
+Theme=wallpaper-files
+
+[KFileDialog Settings]
+Places Icons Auto-resize=false
+Places Icons Static Size=22
+
+[MainWindow]
+MenuBar=Disabled
+
+[MainWindow][Toolbar mainToolBar]
+ToolButtonStyle=IconOnly
+
+[Search]
+Location=Everywhere
+
+[UiSettings]
+ColorScheme=Wallpaper

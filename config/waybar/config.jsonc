@@ -1,0 +1,172 @@
+{
+  "reload_style_on_change": true,
+  "layer": "top",
+  "position": "top",
+  "height":15,
+  "margin-bottom": 0,
+  "spacing" : 0,
+  
+  "modules-left": [
+    "hyprland/workspaces",
+    "image#cover",
+    "custom/music",
+  ],
+
+  "modules-center": ["custom/time"],
+
+  // Time, date and timer in one piece, so its edge can move as one (see clock.sh and clock.css)
+  "custom/time": {
+    "exec": "~/.config/waybar/clock.sh",
+    "return-type": "json",
+    "restart-interval": 2,
+    "tooltip": false,
+    "on-click": "~/.config/quickshell/clock/toggle.sh"
+  },
+
+  "modules-right": [
+    "custom/claude",
+    "group/status",
+  ],
+
+  // One background for these four, drawn in style.css
+  "group/status": {
+    "orientation": "inherit",
+    "modules": ["network", "pulseaudio", "backlight", "battery"]
+  },
+
+  // Drawn as dots in style.css
+  "hyprland/workspaces": {
+    "format": ""
+  },
+
+  "bluetooth": {
+    "format": "󰂲",
+    "format-on": "{icon}",
+    "format-off": "{icon}", 
+    "format-connected":"{icon}",
+    "format-icons":{
+        "on":"󰂲",
+        "off": "󰂲",
+        "connected": "󰂱",
+        },
+    "on-click": "blueman-manager",
+    "tooltip-format-connected":"{device_enumerate}"
+  },
+
+  // The music: music.py draws the liquid drop and writes the text; see music.css
+  "image#cover": {
+    "exec": "echo $XDG_RUNTIME_DIR/bar-music.svg",
+    "size": 16,
+    "interval": "once",
+    "signal": 9,
+    "tooltip": false,
+    "on-click": "playerctl -p \"$(cat $XDG_RUNTIME_DIR/bar-music.player)\" play-pause",
+    "on-click-right": "playerctl -p \"$(cat $XDG_RUNTIME_DIR/bar-music.player)\" next"
+  },
+  "custom/music": {
+    "exec": "~/.config/waybar/music.py",
+    "return-type": "json",
+    "restart-interval": 2,
+    "on-click": "playerctl -p \"$(cat $XDG_RUNTIME_DIR/bar-music.player)\" play-pause",
+    "on-click-right": "playerctl -p \"$(cat $XDG_RUNTIME_DIR/bar-music.player)\" next"
+  },
+
+  "clock": {
+    "tooltip": false,
+    // Strong time, a fine divider, then the date
+    "format": "<span font_weight='700' size='8448'>{:%H:%M</span>  <span alpha='22000'>|</span>  %a %e %b}",
+    "interval": 1,
+    "on-click": "~/.config/quickshell/clock/toggle.sh"
+  },
+
+  // Written by the clock panel while a timer runs; hidden when empty
+  "custom/timer": {
+    "exec": "cat \"$XDG_RUNTIME_DIR/clock-timer\" 2>/dev/null",
+    "interval": "once",
+    "signal": 8,
+    "format": "{}",
+    "tooltip": false,
+    "on-click": "~/.config/quickshell/clock/toggle.sh"
+  },
+
+  "network": {
+    "format-wifi": "{icon}",
+    "format-icons": ["<span alpha='60%'></span>", "", "", ""],
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰖪",
+    "format-disabled": "󰖪",
+    "interval": 5,
+    "tooltip-format-wifi": "{essid}  ·  {signalStrength}%",
+    "tooltip-format-ethernet": "Wired  ·  {ipaddr}",
+    "tooltip-format-disconnected": "Not connected",
+    "tooltip-format-disabled": "Wi-Fi is off",
+    "on-click": "~/.config/quickshell/wifi/toggle.sh"
+  },
+
+  // The icon is drawn in style.css
+  "custom/claude": {
+    "format": " ",
+    "tooltip-format": "Ask Claude  ·  Super A",
+    "on-click": "~/.config/quickshell/ask/toggle.sh"
+  },
+
+  "cpu": {
+    "interval": 1,
+    "format": "  {icon0}{icon1}{icon2}{icon3} {usage:>2}%",
+    "format-icons": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
+    "on-click": "ghostty -e htop"
+  },
+
+  "memory": {
+    "interval": 30,
+    "format": "  {used:0.1f}G/{total:0.1f}G",
+    "tooltip-format": "Memory"
+  },
+
+  "custom/uptime": {
+    "format": "{}",
+    "format-icon": [""], 
+    "tooltip": false,
+    "interval": 1600,
+    "exec": "$HOME/.config/waybar/scripts/uptime.sh"
+  },
+  
+  "backlight": {
+        "format": "{icon}",
+        "format-icons": ["", "", "󰖨"],
+        "tooltip": false,
+	"on-click": "~/.config/quickshell/control/toggle.sh",
+	"on-scroll-up": "brightnessctl -q -e2 set 4%+",
+	"on-scroll-down": "brightnessctl -q -e2 -n1200 set 4%-"
+  },
+  
+
+"pulseaudio": {
+    "format": "{icon}",
+    "format-muted": "󰖁",
+    "format-icons": {
+        "default": ["", "", ""]
+    },
+    "on-click": "~/.config/quickshell/control/toggle.sh",
+    "on-click-right": "pavucontrol",
+    "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 2%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"
+},
+
+"battery": {
+    "on-click": "~/.config/quickshell/control/toggle.sh",
+    "format-alt-click": "click-right",
+    "interval": 2,
+    // The picture is drawn by status-icons.py; the states say which one
+    "states": {"l5": 5, "l10": 10, "l15": 15, "l20": 20, "l25": 25, "l30": 30, "l35": 35, "l40": 40, "l45": 45, "l50": 50, "l55": 55, "l60": 60, "l65": 65, "l70": 70, "l75": 75, "l80": 80, "l85": 85, "l90": 90, "l95": 95, "l100": 100},
+    "format": "{capacity}",
+    "format-alt": "{time}",
+},
+  
+  "custom/lock": {
+  "tooltip": false,
+  "on-click": "sh -c '(sleep 0s; hyprlock)' & disown",
+  "format" : ""
+  },
+
+}

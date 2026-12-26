@@ -1,0 +1,20 @@
+/* The music: a drop of liquid (drawn by music.py), then title and artist */
+window#waybar #image.cover {
+  margin: 0 0 0 9px;
+  padding: 0;
+}
+window#waybar #custom-music {
+  color: @tune; /* chosen by theme/apps.py to stand out from the wallpaper */
+  font-family: 'Outfit', 'Noto Sans Ethiopic', 'Adwaita Sans', sans-serif;
+  font-size: 9.5px;
+  font-weight: 400;
+  margin: 0;
+  padding: 0 8px 0 6px;
+  transition: opacity 0.2s ease-out;
+}
+window#waybar #custom-music.paused {
+  opacity: 0.78;
+}
+window#waybar #custom-music.leaving {
+  opacity: 0;
+}

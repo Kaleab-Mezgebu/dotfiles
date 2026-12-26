@@ -1,0 +1,382 @@
+@import "colors.css"; /* written by the theme switcher */
+@import "clock.css"; /* the clock and its moving border line */
+@import "music.css"; /* the music */
+@import "music-back.css"; /* and its background, only on busy wallpapers */
+@import "status.css"; /* the Wi-Fi, volume, brightness and battery icons */
+
+/* --- Global Styles --- */
+* {
+  font-family: 'SF Pro Text', 'Inter', 'Segoe UI, NotoSans Nerd Font', sans-serif;
+  font-size: 9px;
+  min-height: 0;
+  padding-right: 0px;
+  padding-left: 0px;
+  padding-bottom: 0px;
+}
+
+/* --- Waybar Container --- */
+#waybar {
+  background: transparent;
+  color: @text;
+  margin: 0px;
+  font-weight: 500;
+}
+
+/* --- Left Modules (Individual, Fully Rounded Blocks - With Horizontal Spacing & Simple Hover) --- */
+#workspaces,
+#custom-uptime,
+#cpu {
+  background-color: @bg;
+  padding: 0.3rem 0.7rem;
+  margin: 0px 0px; /* 5px top/bottom margin, 0px left/right (base for individual control) */
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px; /* These modules are always rounded */
+  min-width: 0;
+  border: none;
+  /* Transition for background-color and color only */
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+#workspaces {
+  padding: 2px 7px;
+  margin-left: 5px; /* Margin from the far left edge */
+  margin-right: 5px; /* Spacing after the workspaces module */
+}
+
+#custom-uptime {
+  margin-right: 5px; /* Spacing after the uptime module */
+}
+
+/* Simple Hover effects for individual left modules - BRIGHTER COLOR */
+#custom-uptime:hover,
+#cpu:hover {
+  background-color: @hover; /* Brighter highlight */
+}
+
+/* Dots; the active one stretches into a pill */
+#workspaces button {
+  min-width: 8px;
+  min-height: 8px;
+  padding: 0;
+  margin: 5px 5px;
+  border-radius: 4px;
+  background: @line;
+  transition: all 0.2s ease-in-out;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+#workspaces button label {
+  font-size: 1px;
+}
+
+#workspaces button:hover {
+  background: @accent2;
+}
+
+#workspaces button.active {
+  min-width: 24px;
+  background: @accent;
+}
+
+#workspaces button.urgent {
+  background: @red;
+}
+
+#custom-music{
+  color:@accent2;
+  margin-left:5px;
+}
+
+/* --- Center Module (Individual, Fully Rounded Block - With Simple Hover) --- */
+#clock {
+  background-color: @bg;
+  padding: 0.3rem 0.7rem;
+  margin: 0px 0px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px; /* This module is always rounded */
+  box-shadow: 0 1px 3px alpha(@accent, 0.2);
+  min-width: 0;
+  border: none;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+/* Simple Hover effect for clock module - BRIGHTER COLOR */
+#clock:hover {
+  background-color: @hover;
+}
+
+/* Time left on the clock panel's timer; only there while one is running */
+#custom-timer {
+  background-color: @bg;
+  color: @accent;
+  padding: 0.3rem 0.7rem;
+  margin-left: 5px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  transition: background-color 0.2s ease-in-out;
+}
+#custom-timer:hover {
+  background-color: @hover;
+}
+
+/* --- Right Modules (Single, Seamless Bar ) --- */
+#bluetooth,
+#pulseaudio,
+#backlight,
+#network,
+#custom-lock,
+#battery {
+  background-color: @bg;
+  padding: 0.3rem 0.7rem;
+  margin: 0px 0px; 
+  box-shadow: none;
+  min-width: 0;
+  border: none;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+
+#bluetooth:hover,
+#pulseaudio:hover,
+#backlight:hover,
+#network:hover,
+#custom-lock:hover,
+#battery:hover {
+  background-color: @hover;
+}
+
+#bluetooth {
+  margin-left: 0px; 
+}
+
+#battery {
+  border-bottom-right-radius: 8px;
+  margin-right: 7px;
+}
+
+#custom-uptime {
+  color: @accent2;
+}
+#cpu {
+  color: @text;
+}
+
+#clock {
+  color: @accent;
+  font-weight: 500;
+}
+
+#pulseaudio {
+  color: @text;
+}
+#backlight {
+  color: @text;
+}
+
+#network {
+  color: @text;
+  border-bottom-left-radius: 8px;
+}
+
+/* Claude quick search: just the spark, straight on the wallpaper */
+#custom-claude {
+  color: @spark; /* the accent, adjusted by theme/apps.py to stand out from the wallpaper */
+  background: transparent -gtk-recolor(url("icons/claude-symbolic.svg")) no-repeat center;
+  background-size: 13px 13px;
+  min-width: 13px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0 0 8px 8px;
+  transition: background-color 0.2s ease-in-out;
+}
+#custom-claude:hover {
+  background-color: alpha(@text, 0.3);
+}
+
+#network.disconnected {
+  color: @red;
+}
+
+#network.disabled {
+  color: @muted;
+}
+
+#custom-lock {
+  color: @accent2;
+}
+#bluetooth {
+  color: @muted;
+  font-size: 16px;
+}
+#bluetooth.on {
+  color: @blue;
+}
+#bluetooth.connected {
+  color: @accent;
+}
+#battery {
+  color: @accent;
+  border-bottom-right-radius: 8px;
+}
+#battery.charging {
+  color: @green;
+  border-bottom-right-radius: 8px;
+}
+#battery.warning:not(.charging) {
+  color: @red;
+  border-bottom-right-radius: 8px;
+}
+
+/* --- Text font (icon-only modules keep the default) --- */
+#clock,
+#custom-music,
+#battery,
+tooltip label {
+  font-family: 'Adwaita Sans', 'Symbols Nerd Font', sans-serif;
+  font-feature-settings: "tnum"; /* equal-width digits, so the clock doesn't wobble */
+}
+
+#clock,
+#custom-music,
+#battery {
+  font-size: 9px;
+}
+
+/* Clock and timer: Outfit, like the panel they open */
+#clock,
+#custom-timer {
+  font-family: 'Outfit', 'Adwaita Sans', sans-serif;
+  font-size: 9px;
+  font-weight: 500;
+  font-feature-settings: "tnum";
+}
+
+/* --- Heavier icons, same size --- */
+#network,
+#pulseaudio,
+#backlight,
+#battery {
+  font-weight: 700;
+}
+
+/* --- Tooltip Styles --- */
+tooltip {
+  background-color: @bg;
+  color: @text;
+  padding: 5px 12px;
+  margin: 5px 0px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  font-size: 12px;
+}
+
+/* --- Curved shoulders: the workspaces and icons flow out of the top of the screen --- */
+#workspaces,
+#status {
+  color: @bg; /* the shape is drawn in this colour */
+  background: transparent;
+  border-image-source: -gtk-recolor(url("icons/curve-symbolic.svg"));
+  border-image-slice: 36.6667% 31.6667%; /* 11 and 19 of its 60x30 pixels; in % because GTK counts double on scaled screens. The halves meet in the middle of the 22px bar */
+  border-image-width: 11px 19px 11px 19px;
+  border-image-repeat: stretch;
+  border-radius: 0;
+  margin: 0;
+}
+#workspaces {
+  padding: 2px 16px;
+}
+#status {
+  padding: 0 9px; /* the shoulders */
+}
+#network,
+#pulseaudio,
+#backlight,
+#battery {
+  background-color: transparent;
+  margin: 0;
+}
+#network {
+  border-bottom-left-radius: 10px;
+}
+#battery {
+  border-bottom-right-radius: 10px;
+}
+/* --- End of curved shoulders --- */
+
+/* --- Velvet: solid accent backgrounds with dark type --- */
+#workspaces,
+#status,
+#time {
+  color: @accent; /* the shape is drawn in this colour */
+}
+#time {
+  background: transparent;
+  border-image-source: -gtk-recolor(url("icons/curve-symbolic.svg"));
+  border-image-slice: 36.6667% 31.6667%;
+  border-image-width: 11px 19px 11px 19px;
+  border-image-repeat: stretch;
+  padding: 0 9px; /* the shoulders */
+}
+#clock,
+#custom-timer {
+  background-color: transparent;
+  box-shadow: none;
+  color: @bg;
+  font-size: 9.5px;
+  margin: 0;
+  padding: 0 13px;
+  border-radius: 0 0 10px 10px;
+}
+#custom-timer {
+  font-weight: 700;
+  padding-left: 3px;
+}
+#clock:hover,
+#custom-timer:hover,
+#network:hover,
+#pulseaudio:hover,
+#backlight:hover,
+#battery:hover {
+  background-color: alpha(@bg, 0.13);
+}
+#network,
+#pulseaudio,
+#backlight,
+#battery,
+#battery.charging {
+  color: @bg;
+}
+#network.disabled {
+  color: alpha(@bg, 0.45);
+}
+#network.disconnected,
+#battery.warning:not(.charging) {
+  color: mix(@red, #5a0010, 0.8); /* a red dark enough to read on the accent */
+}
+#workspaces button {
+  background: alpha(@bg, 0.28);
+}
+#workspaces button:hover {
+  background: alpha(@bg, 0.55);
+}
+#workspaces button.active {
+  background: @bg;
+}
+#workspaces button.urgent {
+  background: mix(@red, #5a0010, 0.8);
+}
+/* --- End of velvet --- */
+
+/* --- Edge: the clock with a moving border line --- */
+#custom-time {
+  color: @bg;
+  font-family: 'Outfit', 'Adwaita Sans', sans-serif;
+  font-size: 9.5px;
+  font-weight: 500;
+  font-feature-settings: "tnum";
+}
+#custom-time:hover {
+  opacity: 0.86;
+}
+/* --- End of edge --- */

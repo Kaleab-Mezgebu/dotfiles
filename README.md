@@ -1,0 +1,206 @@
+<div align="center">
+
+# Hyprland Dotfiles
+
+**An Arch Linux desktop whose colours follow the wallpaper.**
+
+[Features](#features) · [Installation](#installation) · [First steps](#first-steps) · [Keybindings](#keybindings) · [Graphics cards](#graphics-cards) · [Theming](#theming) · [Going back](#going-back) · [Licence](#licence)
+
+![Desktop with a terminal](screenshots/desktop.png)
+
+</div>
+
+| Launcher | Theme switcher |
+| --- | --- |
+| ![Launcher](screenshots/launcher.png) | ![Theme switcher](screenshots/themes.png) |
+| **Clock and calendar** | **The same desktop, another wallpaper** |
+| ![Clock and calendar](screenshots/clock.png) | ![Another theme](screenshots/other.png) |
+
+## Features
+
+- **One wallpaper, one theme.** Choosing a wallpaper builds a palette from it and recolours the bar, launcher, terminal, notifications, file manager and more, without logging out.
+- **Over 220 wallpapers, ready to use.** Each one already has its theme, sorted by colour in the theme switcher.
+- **Custom Quickshell panels.** Control panel, Wi-Fi, clock and calendar with a timer, wallpaper picker, film library, volume and brightness display, lock screen and screensaver.
+- **Safe when you walk away.** It locks when idle and before sleep, and warns when the battery is low.
+- **Easy to read.** Hyprland is set up in Lua, one short file per part, and `Super` + `/` lists every shortcut.
+
+| Part | Used here |
+| --- | --- |
+| Compositor | [Hyprland](https://hypr.land), Lua config |
+| Bar | Waybar |
+| Panels, lock screen, screensaver | [Quickshell](https://quickshell.org) |
+| Launcher | Rofi |
+| Notifications | Dunst |
+| Terminal and prompt | Kitty, Starship |
+| File manager | Dolphin |
+| Video | mpv |
+| Wallpaper | awww |
+| Idle handling, night light | hypridle, hyprsunset |
+| Clipboard history, screenshots | cliphist, grim, slurp |
+| Editor, optional | Neovim ([LazyVim](https://www.lazyvim.org)) |
+
+## Installation
+
+You need Arch Linux, or a distribution based on it, and a Hyprland version that reads `hyprland.lua`. It was made on Hyprland 0.57.
+
+```sh
+git clone https://github.com/Kaleab-Mezgebu/dotfiles.git ~/dotfiles
+cd ~/dotfiles
+./install.sh --dry-run      # only shows what would change
+./install.sh                # installs; asks before each step
+```
+
+Then log out and choose **Hyprland (uwsm-managed)** on the login screen. Without a login screen, run `uwsm start hyprland-uwsm.desktop` from a text console.
+
+| Option | Effect |
+| --- | --- |
+| `--dry-run` | Show which files would change, and stop |
+| `--files` | Skip the packages |
+| `--nvim` | Also install the Neovim setup |
+| `--yes` | Don't ask |
+
+What the installer does:
+
+1. Installs the missing packages from [`packages/pacman.txt`](packages/pacman.txt) with `pacman -Syu`, which also updates the system, and the driver packages for your [graphics card](#graphics-cards). The [cursor theme](packages/aur.txt) comes from the AUR and is optional.
+2. Copies `config/` to `~/.config` and `local/` to `~/.local`. **Files it replaces are kept** in `~/dotfiles-backup-<date>`.
+3. Adds the wallpapers to `~/Pictures/Wallpapers` and makes a theme for each. This takes a minute or two.
+4. Builds two small plugins that let Dolphin and other KDE apps follow the theme.
+5. Turns on three user services: idle handling, the battery warning and password prompts.
+
+Apart from the packages, nothing outside your home folder is touched. Running it again is safe.
+
+> [!NOTE]
+> The network and Bluetooth buttons need their system services. If they are not running yet:
+> `sudo systemctl enable --now NetworkManager bluetooth`. Use only one network manager at a time.
+
+> [!WARNING]
+> So far this has only been used on one laptop with Intel graphics. The installer was tested in an empty home folder, and the steps for AMD and NVIDIA cards have not been tried on real ones yet. If something goes wrong on yours, please open an issue.
+
+## First steps
+
+- **Your own changes** go in `~/.config/hypr/user.lua`. It is read last, so it wins, and the installer never touches it. For example:
+
+  ```lua
+  hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 1 })
+  hl.config({ input = { kb_layout = "de" } })
+  ```
+
+  Screens work without this: each one gets its preferred mode. `hyprctl monitors` shows their names.
+- **More wallpapers** go in `~/Pictures/Wallpapers`. Press `Super` + `W` to choose one.
+- **The prompt and welcome picture** are up to you. To use them, add these lines to the end of `~/.bashrc`:
+
+  ```sh
+  eval "$(starship init bash)"
+  fastfetch
+  ```
+- **Films** are found in `~/Movies`, `~/Videos` and `~/Downloads`. The list is at the top of [`library.py`](config/quickshell/movies/library.py).
+- **Ask Claude** (`Super` + `A`) only works with [Claude Code](https://claude.com/claude-code) installed and signed in. Without it, the shortcut just says so.
+
+## Keybindings
+
+`Super` is the Windows key. They are set in [`keys.lua`](config/hypr/keys.lua) and [`panels.lua`](config/hypr/panels.lua).
+
+| Keys | Action |
+| --- | --- |
+| `Super` + `/` | **All shortcuts** |
+| `Super` + `Return` | Terminal |
+| `Super` + `D` | App launcher |
+| `Super` + `E` | File manager |
+| `Super` + `V` | Browser |
+| `Super` + `M` | Control panel |
+| `Super` + `W` | Theme switcher |
+| `Super` + `T` | Wallpaper picker |
+| `Super` + `F` | Films |
+| `Super` + `L` | Lock the screen |
+| `Super` + `Shift` + `L` | Log out, after asking |
+| `Print` or `Super` + `Shift` + `S` | Screenshot of an area, saved and copied |
+| `Shift` + `Print` | Screenshot of the whole screen |
+| `Super` + `Shift` + `V` | Clipboard history |
+| `Super` + `Shift` + `C` | Pick a colour |
+
+<details>
+<summary><b>Windows and workspaces</b></summary>
+
+| Keys | Action |
+| --- | --- |
+| `Super` + `C` | Close window |
+| `Super` + `Q` | Toggle floating |
+| `Super` + `P` | Toggle pseudo-tiling |
+| `Super` + `J` | Toggle split direction |
+| `Super` + arrow keys | Move focus |
+| `Super` + `Shift` + arrow keys | Move window |
+| `Super` + `Ctrl` + arrow keys | Resize window |
+| `Super` + left / right mouse drag | Move / resize window |
+| `Super` + `Shift` + `F` | Fullscreen |
+| `Super` + `Ctrl` + `F` | Maximize, keeping the bar |
+| `Alt` + `Tab` | Next window |
+| `Super` + `G`, then `Super` + `Tab` | Group windows as tabs, next tab |
+| `Super` + `1`–`0` | Go to workspace 1–10 |
+| `Super` + `Shift` + `1`–`0` | Move window to workspace 1–10 |
+| `Super` + scroll, or three-finger swipe | Previous / next workspace |
+| `Super` + `S` | Toggle scratchpad |
+| `Super` + `Shift` + `M` | Move window to scratchpad |
+
+</details>
+
+Left alone, the computer shows a screensaver after 5 minutes, locks after 10, turns the screen off after 11 and sleeps after 30. Change this in [`hypridle.conf`](config/hypr/hypridle.conf).
+
+## Graphics cards
+
+The installer finds your card and adds what it needs:
+
+| Card | What happens |
+| --- | --- |
+| Intel, AMD | Works as it is; the Vulkan and video packages are added |
+| NVIDIA GTX 16, RTX 20 or newer | Offers NVIDIA's own driver. It always asks first, and you restart afterwards |
+| Older NVIDIA | Uses the open driver that comes with Linux. For others, see the [Arch wiki](https://wiki.archlinux.org/title/NVIDIA) |
+| Virtual machine | Blur, shadows and animations are turned off. Turn on 3D acceleration in the machine's settings |
+
+**Two cards in one laptop?** Hyprland picks one itself. If it picks the wrong one, see [Multi-GPU](https://wiki.hypr.land/Configuring/Extra/Multi-GPU/) in its wiki.
+
+**Slow computer?** Add this to `~/.config/hypr/user.lua`:
+
+```lua
+hl.config({
+	decoration = { blur = { enabled = false }, shadow = { enabled = false } },
+	animations = { enabled = false },
+})
+```
+
+## Theming
+
+```sh
+cd ~/.config/theme
+python3 theme.py apply ~/Pictures/Wallpapers/example.png
+python3 theme.py random            # any wallpaper
+python3 theme.py random blue       # one from a colour category
+```
+
+`palette.py` samples the wallpaper and builds the colours in OKLCH, so text stays readable whatever the hue. `apps.py` has one function per app; remove an app from the `ALL` list at the end to leave its colours alone.
+
+> [!IMPORTANT]
+> A theme change also writes to settings outside this repository: the GTK theme and `~/.config/gtk-4.0/gtk.css`, the colours in Code - OSS's `settings.json`, and one preference in Firefox's `user.js`. The installer keeps a copy of the originals in the same backup folder.
+
+These files are generated, so edits to them are lost at the next theme change: `hypr/theme-colors.lua`, `waybar/colors.css`, `rofi/colors.rasi`, `kitty/theme.conf` and `dunst/dunstrc.d/90-theme.conf`.
+
+## Going back
+
+```sh
+cp -r ~/dotfiles-backup-<date>/config/. ~/.config/
+cp -r ~/dotfiles-backup-<date>/local/. ~/.local/       # only if this folder exists
+systemctl --user disable hypridle.service battery-warning.service
+rm ~/.config/systemd/user/graphical-session.target.wants/plasma-polkit-agent.service
+rm ~/.config/environment.d/90-theme.conf
+```
+
+`gtk-theme.txt` in the backup holds the command that restores your GTK theme. If you had no `hyprland.lua` before, delete or rename the new one, because Hyprland prefers it over `hyprland.conf`.
+
+## Credits
+
+- The wallpapers were collected from around the web and belong to their makers. If one is yours and you want it credited or removed, open an issue.
+- [LazyVim](https://github.com/LazyVim/LazyVim) for the Neovim starter, under [its own licence](extras/nvim/LICENSE).
+- [Outfit](https://github.com/Outfitio/Outfit-Fonts), the bundled font, under the [Open Font License](local/share/fonts/outfit/OFL.txt).
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). It does not cover the wallpapers, the Neovim starter or the Outfit font; see [Credits](#credits).

@@ -1,0 +1,24 @@
+[global]
+    origin = top-center
+    offset = 0x5
+    frame_width = 1
+    frame_color = "#89b4fa"
+    separator_color = frame
+
+    background = "#1a1b26"
+    foreground = "#babbf1"
+
+[urgency_low]
+    background = "#1e1e2e"
+    foreground = "#cdd6f4"
+    frame_color = "#89b4fa"
+
+[urgency_normal]
+    background = "#1e1e2e"
+    foreground = "#cdd6f4"
+    frame_color = "#89b4fa"
+
+[urgency_critical]
+    background = "#1e1e2e"
+    foreground = "#f38ba8"
+    frame_color = "#f38ba8"

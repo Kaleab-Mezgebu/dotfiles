@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Installs this desktop for the current user. Needs Arch Linux or something based on it.
+#   ./install.sh             packages, files and services; asks before each step
+#   ./install.sh --dry-run   only show which files would change
+#   ./install.sh --files     skip the packages
+#   ./install.sh --nvim      also install the Neovim setup
+#   ./install.sh --yes       don't ask
+# Files that would be replaced are kept in ~/dotfiles-backup-<date>. Nothing outside your home folder
+# is touched, except by pacman.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+dry= packages=1 nvim= yes= restart=
+for option in "$@"; do case $option in
+--dry-run) dry=1 ;;
+--files) packages= ;;
+--nvim) nvim=1 ;;
+--yes) yes=1 ;;
+*) sed -n '2,9p' "$0" | sed 's/^# \?//'; exit 1 ;;
+esac; done
+
+say() { printf '\n\e[1m%s\e[0m\n' "$*"; }
+stop() { echo "$*" >&2; exit 1; }
+ask() { [ -n "$yes" ] && return; local answer; read -rp "$1 [y/N] " answer; [[ $answer == [yY]* ]]; }
+
+[ "$EUID" != 0 ] || stop "Run this as your normal user, not with sudo."
+[ "${XDG_CONFIG_HOME:-$HOME/.config}" = "$HOME/.config" ] || stop "This setup expects your settings in ~/.config, but XDG_CONFIG_HOME is $XDG_CONFIG_HOME."
+
+# ---- Packages
+if [ -n "$packages" ] && [ -z "$dry" ]; then
+    command -v pacman >/dev/null || stop "This needs pacman (Arch Linux). With the packages from packages/pacman.txt in place, use --files."
+    cards=$(./graphics.sh)
+    mapfile -t missing < <(pacman -T $(< packages/pacman.txt) $(sed -n 's/^package //p' <<< "$cards") || true)
+    if [ -n "${missing[*]}" ]; then
+        say "Packages to install:"
+        echo "${missing[*]}"
+        ask "Install them, and update the system?" || stop "Stopped; nothing was changed."
+        sudo pacman -Syu --needed "${missing[@]}"
+    fi
+    sed -n 's/^note /\n/p' <<< "$cards"
+    # NVIDIA's driver replaces the one Linux is using now, so this is always asked, even with --yes
+    driver=$(sed -n 's/^driver //p' <<< "$cards" | head -1)
+    if [ -n "$driver" ]; then
+        say "Your NVIDIA card works best with NVIDIA's own driver:"
+        echo "$driver"
+        if [ -t 0 ] && yes='' ask "Install it? It is used after a restart."; then
+            sudo pacman -S --needed $driver
+            restart=1
+        else
+            echo "Skipped. To install it later: sudo pacman -S --needed $driver"
+        fi
+    fi
+    helper=$(command -v yay || command -v paru || true)
+    if ! pacman -Qq bibata-cursor-theme-bin bibata-cursor-theme 2>/dev/null | grep -q .; then
+        if [ -n "$helper" ] && ask "Install the cursor theme from the AUR?"; then
+            "$helper" -S --needed $(< packages/aur.txt) || echo "Skipped: the default cursor is used instead."
+        else
+            echo "Optional, from the AUR: $(< packages/aur.txt)"
+        fi
+    fi
+fi
+for need in rsync ffmpeg python3 jq; do command -v $need >/dev/null || stop "$need is missing. Run ./install.sh without --files."; done
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || stop "Python 3.9 or newer is needed."
+
+# ---- Files
+changes=$(
+    rsync -rlpcni config/ ~/.config/
+    rsync -rlpcni local/ ~/.local/
+    [ -z "$nvim" ] || rsync -rlpcni extras/nvim/ ~/.config/nvim/
+)
+changes=$(grep -E '^[<>c][fL]' <<< "$changes" || true)
+if [ -n "$changes" ]; then
+    say "$(wc -l <<< "$changes") files are new or different:"
+    awk 'NR <= 25 { $1 = ""; print "  " $0 } NR == 26 { print "   ..." }' <<< "$changes"
+    [ -z "$dry" ] || exit 0
+    ask "Copy them? Replaced files are kept." || stop "Stopped; no files were changed."
+    backup=~/dotfiles-backup-$(date +%Y%m%d-%H%M%S)
+    rsync -rlpc --backup --backup-dir="$backup/config" config/ ~/.config/
+    rsync -rlpc --backup --backup-dir="$backup/local" local/ ~/.local/
+    [ -z "$nvim" ] || rsync -rlpc --backup --backup-dir="$backup/config/nvim" extras/nvim/ ~/.config/nvim/
+    if [ -d "$backup" ]; then echo "Your old files are in $backup"; fi
+else
+    echo "All files are already in place."
+    [ -z "$dry" ] || exit 0
+fi
+fc-cache -f
+
+# ---- Colours: made from the wallpaper you had, or the one that comes with this
+say "Making the colours"
+wallpapers=~/Pictures/Wallpapers
+mkdir -p "$wallpapers"
+cp -n wallpapers/* "$wallpapers/" 2>/dev/null || true
+# These apps' own settings are changed too, so keep a copy of what was there
+before=${backup:-~/dotfiles-backup-$(date +%Y%m%d-%H%M%S)}
+if [ ! -f ~/.config/theme/current.json ]; then
+    for file in ~/.config/gtk-4.0/gtk.css ~/.config/Code\ -\ OSS/User/settings.json ~/.config/mozilla/firefox/*/user.js; do
+        [ -f "$file" ] || continue
+        mkdir -p "$before/config/$(dirname "${file#"$HOME"/.config/}")"
+        cp -L "$file" "$before/config/${file#"$HOME"/.config/}"
+    done
+    if theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null); then
+        mkdir -p "$before"; echo "gsettings set org.gnome.desktop.interface gtk-theme $theme" > "$before/gtk-theme.txt"
+    fi
+    if [ -d "$before" ]; then echo "The colour settings of other apps are also in $before"; fi
+fi
+current=$(jq -r .path ~/.config/theme/current.json 2>/dev/null || true)
+[ -f "$current" ] || current=$wallpapers/dusk-hills.png
+python3 ~/.config/theme/theme.py apply "$current" || echo "Some apps could not be coloured; see above. The rest works."
+for made in waybar/colors.css waybar/music-back.css rofi/colors.rasi kitty/theme.conf hypr/theme-colors.lua; do
+    [ -s ~/.config/$made ] || stop "~/.config/$made was not made, so the desktop would not start properly. Please report this with the messages above."
+done
+
+echo "Preparing the theme switcher (a minute or two)"
+python3 ~/.config/theme/theme.py index | awk -F/ '$1 % 25 == 0 || $1 == $2 { print "  " $0 " wallpapers"; fflush() }' ||
+    echo "Some wallpapers could not be read; the rest are ready."
+
+# ---- KDE apps, such as the file manager
+~/.config/theme/qt-plugin/build.sh && ~/.config/theme/files-look/build.sh ||
+    echo "Dolphin keeps its normal look: its theme could not be built."
+python3 ~/.config/theme/files-look/folders.py
+
+# ---- Services
+if systemctl --user show-environment >/dev/null 2>&1; then
+    systemctl --user daemon-reload
+    systemctl --user enable hypridle.service battery-warning.service
+    systemctl --user add-wants graphical-session.target plasma-polkit-agent.service
+else
+    echo "Later, once logged in, run: systemctl --user enable hypridle.service battery-warning.service"
+fi
+
+say "Done"
+[ -z "$restart" ] || echo "Restart the computer first, so the NVIDIA driver is used."
+echo "Log out and choose \"Hyprland (uwsm-managed)\" on the login screen."
+echo "Super + / shows all shortcuts. Your own changes go in ~/.config/hypr/user.lua."

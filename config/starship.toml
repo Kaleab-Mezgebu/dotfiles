@@ -1,0 +1,81 @@
+# Two calm lines: where you are, then where you type.
+# Only the terminal's 16 colours are used, so the theme switcher recolours it live.
+format = """
+$directory$git_branch$git_status$git_state$dart$rust$c$cpp$python$nodejs$java$golang$fill$cmd_duration$jobs$status
+$character"""
+add_newline = true
+command_timeout = 400
+
+[directory]
+format = "[ $path]($style)[$read_only]($read_only_style) "
+style = "bold blue"
+truncation_length = 3
+truncation_symbol = "…/"
+read_only = " 󰌾"
+read_only_style = "red"
+
+[git_branch]
+format = "[ $branch(:$remote_branch)]($style) "
+style = "purple"
+
+[git_status]
+format = "([$all_status$ahead_behind]($style) )"
+style = "yellow"
+modified = "●"
+staged = "[✚](green)"
+untracked = "+"
+deleted = "✖"
+renamed = "»"
+stashed = ""
+conflicted = "[!](red)"
+ahead = "⇡$count"
+behind = "⇣$count"
+diverged = "⇡$ahead_count⇣$behind_count"
+
+# Detected from the project's files only; asking each tool its version is slow
+[dart]
+format = "[ dart]($style) "
+style = "cyan"
+[rust]
+format = "[ rust]($style) "
+style = "red"
+[c]
+format = "[ c]($style) "
+style = "blue"
+[cpp]
+format = "[ c++]($style) "
+style = "blue"
+disabled = false
+[python]
+format = "[ python( $virtualenv)]($style) "
+style = "yellow"
+[nodejs]
+format = "[ node]($style) "
+style = "green"
+[java]
+format = "[ java]($style) "
+style = "red"
+[golang]
+format = "[ go]($style) "
+style = "cyan"
+
+[fill]
+symbol = " "
+
+[cmd_duration]
+min_time = 2000
+format = "[ $duration]($style) "
+style = "bright-black"
+
+[jobs]
+format = "[ $number paused]($style) "
+style = "yellow"
+
+[status]
+disabled = false
+format = "[✖ $status]($style) "
+style = "red"
+
+[character]
+success_symbol = "[❯](bold cyan)"
+error_symbol = "[❯](bold red)"

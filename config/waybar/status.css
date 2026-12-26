@@ -1,0 +1,83 @@
+/* Written by status-icons.py: the battery icon */
+window#waybar #battery {
+  min-width: 12px;
+  margin: 2px 0;
+  padding: 0 7px;
+  border-radius: 7px;
+  background-repeat: no-repeat;
+  background-position: 50% 50%;
+  background-size: 12px 12px;
+  transition: background-image 0.3s ease-out, background-color 0.18s ease-out, color 0.3s ease-out;
+}
+window#waybar #battery {
+  background-image: -gtk-recolor(url("icons/status/battery100-symbolic.svg"), success @accent);
+  background-position: 7px 50%;
+  background-size: 16px 16px;
+  min-width: 0;
+  padding: 0 8px 0 26px;
+  font-family: 'Outfit', 'Adwaita Sans', sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+window#waybar #battery.l5 { background-image: -gtk-recolor(url("icons/status/battery5-symbolic.svg"), success @accent); }
+window#waybar #battery.l10 { background-image: -gtk-recolor(url("icons/status/battery10-symbolic.svg"), success @accent); }
+window#waybar #battery.l15 { background-image: -gtk-recolor(url("icons/status/battery15-symbolic.svg"), success @accent); }
+window#waybar #battery.l20 { background-image: -gtk-recolor(url("icons/status/battery20-symbolic.svg"), success @accent); }
+window#waybar #battery.l25 { background-image: -gtk-recolor(url("icons/status/battery25-symbolic.svg"), success @accent); }
+window#waybar #battery.l30 { background-image: -gtk-recolor(url("icons/status/battery30-symbolic.svg"), success @accent); }
+window#waybar #battery.l35 { background-image: -gtk-recolor(url("icons/status/battery35-symbolic.svg"), success @accent); }
+window#waybar #battery.l40 { background-image: -gtk-recolor(url("icons/status/battery40-symbolic.svg"), success @accent); }
+window#waybar #battery.l45 { background-image: -gtk-recolor(url("icons/status/battery45-symbolic.svg"), success @accent); }
+window#waybar #battery.l50 { background-image: -gtk-recolor(url("icons/status/battery50-symbolic.svg"), success @accent); }
+window#waybar #battery.l55 { background-image: -gtk-recolor(url("icons/status/battery55-symbolic.svg"), success @accent); }
+window#waybar #battery.l60 { background-image: -gtk-recolor(url("icons/status/battery60-symbolic.svg"), success @accent); }
+window#waybar #battery.l65 { background-image: -gtk-recolor(url("icons/status/battery65-symbolic.svg"), success @accent); }
+window#waybar #battery.l70 { background-image: -gtk-recolor(url("icons/status/battery70-symbolic.svg"), success @accent); }
+window#waybar #battery.l75 { background-image: -gtk-recolor(url("icons/status/battery75-symbolic.svg"), success @accent); }
+window#waybar #battery.l80 { background-image: -gtk-recolor(url("icons/status/battery80-symbolic.svg"), success @accent); }
+window#waybar #battery.l85 { background-image: -gtk-recolor(url("icons/status/battery85-symbolic.svg"), success @accent); }
+window#waybar #battery.l90 { background-image: -gtk-recolor(url("icons/status/battery90-symbolic.svg"), success @accent); }
+window#waybar #battery.l95 { background-image: -gtk-recolor(url("icons/status/battery95-symbolic.svg"), success @accent); }
+window#waybar #battery.l100 { background-image: -gtk-recolor(url("icons/status/battery100-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l5 { background-image: -gtk-recolor(url("icons/status/charging5-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l10 { background-image: -gtk-recolor(url("icons/status/charging10-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l15 { background-image: -gtk-recolor(url("icons/status/charging15-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l20 { background-image: -gtk-recolor(url("icons/status/charging20-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l25 { background-image: -gtk-recolor(url("icons/status/charging25-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l30 { background-image: -gtk-recolor(url("icons/status/charging30-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l35 { background-image: -gtk-recolor(url("icons/status/charging35-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l40 { background-image: -gtk-recolor(url("icons/status/charging40-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l45 { background-image: -gtk-recolor(url("icons/status/charging45-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l50 { background-image: -gtk-recolor(url("icons/status/charging50-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l55 { background-image: -gtk-recolor(url("icons/status/charging55-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l60 { background-image: -gtk-recolor(url("icons/status/charging60-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l65 { background-image: -gtk-recolor(url("icons/status/charging65-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l70 { background-image: -gtk-recolor(url("icons/status/charging70-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l75 { background-image: -gtk-recolor(url("icons/status/charging75-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l80 { background-image: -gtk-recolor(url("icons/status/charging80-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l85 { background-image: -gtk-recolor(url("icons/status/charging85-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l90 { background-image: -gtk-recolor(url("icons/status/charging90-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l95 { background-image: -gtk-recolor(url("icons/status/charging95-symbolic.svg"), success @accent); }
+window#waybar #battery.charging.l100 { background-image: -gtk-recolor(url("icons/status/charging100-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l5 { background-image: -gtk-recolor(url("icons/status/charging5-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l10 { background-image: -gtk-recolor(url("icons/status/charging10-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l15 { background-image: -gtk-recolor(url("icons/status/charging15-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l20 { background-image: -gtk-recolor(url("icons/status/charging20-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l25 { background-image: -gtk-recolor(url("icons/status/charging25-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l30 { background-image: -gtk-recolor(url("icons/status/charging30-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l35 { background-image: -gtk-recolor(url("icons/status/charging35-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l40 { background-image: -gtk-recolor(url("icons/status/charging40-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l45 { background-image: -gtk-recolor(url("icons/status/charging45-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l50 { background-image: -gtk-recolor(url("icons/status/charging50-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l55 { background-image: -gtk-recolor(url("icons/status/charging55-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l60 { background-image: -gtk-recolor(url("icons/status/charging60-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l65 { background-image: -gtk-recolor(url("icons/status/charging65-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l70 { background-image: -gtk-recolor(url("icons/status/charging70-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l75 { background-image: -gtk-recolor(url("icons/status/charging75-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l80 { background-image: -gtk-recolor(url("icons/status/charging80-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l85 { background-image: -gtk-recolor(url("icons/status/charging85-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l90 { background-image: -gtk-recolor(url("icons/status/charging90-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l95 { background-image: -gtk-recolor(url("icons/status/charging95-symbolic.svg"), success @accent); }
+window#waybar #battery.plugged.l100 { background-image: -gtk-recolor(url("icons/status/charging100-symbolic.svg"), success @accent); }
+window#waybar #battery.l5:not(.charging):not(.plugged), window#waybar #battery.l10:not(.charging):not(.plugged), window#waybar #battery.l15:not(.charging):not(.plugged), window#waybar #battery.l20:not(.charging):not(.plugged), window#waybar #battery.l25:not(.charging):not(.plugged), window#waybar #battery.l30:not(.charging):not(.plugged) { color: mix(@red, #5a0010, 0.8); }

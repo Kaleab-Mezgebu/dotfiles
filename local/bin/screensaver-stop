@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Ends the screensaver.
+qs kill -p "$HOME/.config/quickshell/screensaver/shell.qml" >/dev/null 2>&1
+exit 0

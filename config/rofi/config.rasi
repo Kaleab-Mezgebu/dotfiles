@@ -1,0 +1,11 @@
+
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    drun-display-format: "{name}";
+    display-drun: "Apps";
+    font: "Sans 10";
+}
+
+@theme "themes/launcher.rasi"
+

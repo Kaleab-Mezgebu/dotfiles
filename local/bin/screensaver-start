@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Starts the screensaver, unless it is already running.
+ui="$HOME/.config/quickshell/screensaver/shell.qml"
+qs list -p "$ui" 2>/dev/null | grep -q 'Process ID' && exit 0
+exec qs -n -p "$ui" >/dev/null 2>&1

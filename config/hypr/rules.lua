@@ -1,0 +1,61 @@
+-- How certain windows open.
+
+hl.window_rule({
+	-- Ignore maximize requests from all apps. You'll probably like this.
+	name = "suppress-maximize-events",
+	match = { class = ".*" },
+
+	suppress_event = "maximize",
+})
+
+hl.window_rule({
+	-- Fix some dragging issues with XWayland
+	name = "fix-xwayland-drags",
+	match = {
+		class = "^$",
+		title = "^$",
+		xwayland = true,
+		float = true,
+		fullscreen = false,
+		pin = false,
+	},
+
+	no_focus = true,
+})
+
+-- Hyprland-run windowrule
+hl.window_rule({
+	name = "move-hyprland-run",
+	match = { class = "hyprland-run" },
+
+	move = "20 monitor_h-120",
+	float = true,
+})
+
+-- File pickers and small settings windows float in the middle
+hl.window_rule({
+	name = "dialogs",
+	match = { class = "(xdg-desktop-portal-gtk|org\\.kde\\.polkit-kde-authentication-agent-1|org\\.pulseaudio\\.pavucontrol|nm-connection-editor)" },
+	float = true,
+	center = true,
+})
+hl.window_rule({
+	name = "file-dialogs",
+	match = { title = "(Open|Save|Select|Choose)( a)?( File| Files| Folder| As| Image)(\\.\\.\\.|…)?" },
+	float = true,
+	center = true,
+})
+
+-- Picture-in-picture stays in the corner, on every workspace
+hl.window_rule({
+	name = "picture-in-picture",
+	match = { title = "[Pp]icture[- ]in[- ][Pp]icture" },
+	float = true,
+	pin = true,
+	keep_aspect_ratio = true,
+	size = "(monitor_w*0.28) (monitor_w*0.1575)",
+	move = "(monitor_w*0.98-window_w) (monitor_h*0.97-window_h)",
+})
+
+-- Nothing dims, locks or sleeps while something is fullscreen
+hl.window_rule({ name = "fullscreen-awake", match = { class = ".*" }, idle_inhibit = "fullscreen" })

@@ -1,0 +1,4 @@
+#%PAM-1.0
+# Checks your normal login password. Wrong tries here never lock the account.
+auth     required pam_unix.so nullok
+account  required pam_unix.so

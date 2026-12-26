@@ -1,0 +1,5 @@
+  AAAAA   RRRRR   CCCCC  H   H
+ A     A  R    R  C      H   H
+ AAAAAAA  RRRRR   C      HHHHH
+ A     A  R  R    C      H   H
+ A     A  R   RR  CCCCC  H   H
