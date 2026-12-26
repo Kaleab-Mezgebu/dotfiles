@@ -1,5 +1,6 @@
 -- The Quickshell panels: their shortcuts, blur and background start.
 local mainMod = "SUPER"
+require("shortcuts").section("Apps and panels")
 
 -- Theme switcher
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("~/.config/quickshell/theme-switcher/toggle.sh"), { description = "Themes" })
@@ -11,7 +12,7 @@ hl.layer_rule({
 	ignore_alpha = 0.4, -- so the blur leaves with the backdrop
 })
 
--- Control panel, Wi-Fi, wallpapers, volume display
+-- Control panel, Wi-Fi, wallpapers, volume display, shortcuts
 hl.layer_rule({
 	name = "control-panel",
 	match = { namespace = "^control-panel$" },
@@ -22,7 +23,7 @@ hl.layer_rule({
 
 hl.layer_rule({
 	name = "soft-panels",
-	match = { namespace = "^(wifi-panel|wallpaper-picker|osd)$" },
+	match = { namespace = "^(wifi-panel|wallpaper-picker|osd|shortcuts)$" },
 	no_anim = true, -- they have their own animations
 	blur = true,
 	ignore_alpha = 0.5, -- blur the panel, not its shadow

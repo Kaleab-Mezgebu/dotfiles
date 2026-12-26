@@ -20,6 +20,7 @@
 
 - **One wallpaper, one theme.** Choosing a wallpaper builds a palette from it and recolours the bar, launcher, terminal, notifications, file manager and more, without logging out.
 - **Over 220 wallpapers, ready to use.** Each one already has its theme, sorted by colour in the theme switcher.
+- **Shortcuts you can change by clicking.** Press `Super` + `/`, click a shortcut and press the new keys. Add your own for any program, website or command.
 - **Custom Quickshell panels.** Control panel, Wi-Fi, clock and calendar with a timer, wallpaper picker, film library, volume and brightness display, lock screen and screensaver.
 - **Safe when you walk away.** It locks when idle and before sleep, and warns when the battery is low.
 - **Easy to read.** Hyprland is set up in Lua, one short file per part, and `Super` + `/` lists every shortcut.
@@ -99,11 +100,20 @@ Apart from the packages, nothing outside your home folder is touched. Running it
 
 ## Keybindings
 
-`Super` is the Windows key. They are set in [`keys.lua`](config/hypr/keys.lua) and [`panels.lua`](config/hypr/panels.lua).
+`Super` is the Windows key. These are the keys you start with. **To change them, press `Super` + `/`**, or open *Shortcuts* from the app launcher:
+
+- Click a shortcut and press the new keys. It works at once.
+- If the keys are taken, you can swap the two or turn the other one off.
+- **Add your own** opens any program, website or command.
+- **Undo** and **Reset all** bring the old keys back.
+
+![Changing a shortcut](screenshots/shortcuts.png)
+
+Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer never touches. The keys you start with are set in [`keys.lua`](config/hypr/keys.lua) and [`panels.lua`](config/hypr/panels.lua).
 
 | Keys | Action |
 | --- | --- |
-| `Super` + `/` | **All shortcuts** |
+| `Super` + `/` | **See and change all shortcuts** |
 | `Super` + `Return` | Terminal |
 | `Super` + `D` | App launcher |
 | `Super` + `E` | File manager |

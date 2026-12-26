@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Shortcuts
+Comment=See and change the keyboard shortcuts
+Keywords=keys;keybindings;hotkeys;keyboard;bind;
+Exec=sh -c "~/.config/quickshell/shortcuts/toggle.sh"
+Icon=preferences-desktop-keyboard-shortcuts
+Categories=Settings;
