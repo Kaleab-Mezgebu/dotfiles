@@ -146,6 +146,8 @@ Apart from the packages, nothing outside your home folder is touched. Running it
 
 Left alone, the computer shows a screensaver after 5 minutes, locks after 10, turns the screen off after 11 and sleeps after 30. Change this in [`hypridle.conf`](config/hypr/hypridle.conf).
 
+There are 20 screensavers, all in the colours of your wallpaper. To see them live and pick one with `Enter`, run `~/.config/quickshell/idle/show.sh`.
+
 ## Graphics cards
 
 The installer finds your card and adds what it needs:

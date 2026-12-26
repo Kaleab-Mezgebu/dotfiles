@@ -15,7 +15,7 @@ skip=(
     --exclude=/waybar/colors.css --exclude=/rofi/colors.rasi --exclude=/kitty/theme.conf
     --exclude=/dunst/dunstrc.d/90-theme.conf --exclude=/btop/themes/wallpaper.theme --exclude=/hypr/theme-colors.lua
     # Drafts and leftovers
-    --exclude=/quickshell/{shell.qml,toggle-claude.sh,clock-faces,music-faces} --exclude=/waybar/V22.png
+    --exclude=/quickshell/{shell.qml,toggle-claude.sh,clock-faces,music-faces,idle/samples.png} --exclude=/waybar/V22.png
     --exclude=/rofi/{gruvbox.rasi,wallpaper.rasi,wallpaper.sh} --exclude=/rofi/themes/minimal'*'
 )
 folders=(btop dunst environment.d fastfetch hypr kitty mpv quickshell rofi systemd theme waybar)
