@@ -44,6 +44,7 @@
 You need Arch Linux, or a distribution based on it, and a Hyprland version that reads `hyprland.lua`. It was made on Hyprland 0.57.
 
 ```sh
+sudo pacman -Syu --needed git      # a minimal Arch does not have git yet; this also updates the system
 git clone https://github.com/Kaleab-Mezgebu/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ./install.sh --dry-run      # only shows what would change
