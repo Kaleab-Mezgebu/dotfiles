@@ -81,3 +81,6 @@ hl.layer_rule({
 	blur = true,
 	ignore_alpha = 0.5, -- blur the panel, not its shadow
 })
+
+-- Choosing a part of the screen: gone at once, or its veil would still be in the screenshot
+hl.layer_rule({ name = "selection", match = { namespace = "^selection$" }, no_anim = true })
