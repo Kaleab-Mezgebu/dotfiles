@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the computer awake in away mode, also with the lid closed
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=systemd-inhibit --what=sleep:handle-lid-switch --who="Away mode" --why="Claude is reachable from your phone" --mode=block sleep infinity
+Restart=always
+RestartSec=20
+
+[Install]
+WantedBy=default.target

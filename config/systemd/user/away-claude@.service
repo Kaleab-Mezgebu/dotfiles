@@ -1,0 +1,19 @@
+[Unit]
+Description=Claude Code from your phone, in %f
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%f
+# The programs of your terminal, noted by the away command
+EnvironmentFile=-%h/.config/away/environment
+# Every risky step is asked on the phone first
+ExecStart=%h/.local/bin/away serve
+StandardInput=null
+# It gives up after about ten minutes without internet; this brings it back
+Restart=always
+RestartSec=20
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Away mode: use Claude Code on this computer from your phone.
+#   away on | off | toggle | status     away add FOLDER | remove FOLDER
+# Needs Claude Code, signed in with a Claude plan (not an API key).
+settings=~/.config/away list=$settings/folders
+PATH=$PATH:$HOME/.local/bin          # where Claude's own installer puts it
+folders() { grep -vE '^\s*(#|$)' "$list" 2>/dev/null | sed "s|^~|$HOME|"; }
+unit() { systemd-escape --template=away-claude@.service --path "$1"; }
+running() { systemctl --user is-active -q away-awake.service || systemctl --user is-enabled -q away-awake.service 2>/dev/null; }
+claude_says() { python3 - "$@" 2>/dev/null; }      # reads Claude's own notes; "no" when there are none yet
+allowed() { claude_says <<<'import json, os, sys; sys.exit(not json.load(open(os.path.expanduser("~/.claude.json"))).get("remoteDialogSeen"))'; }
+trusted() {
+    claude_says "$1" <<'PY'
+import json, os, sys
+d = json.load(open(os.path.expanduser("~/.claude.json"))).get("projects", {})
+p = sys.argv[1]
+while True:
+    if d.get(p, {}).get("hasTrustDialogAccepted"): sys.exit(0)
+    if p in ("/", os.path.expanduser("~")): sys.exit(1)
+    p = os.path.dirname(p)
+PY
+}
+connected() {       # what Claude itself said last, since this start
+    local id; id=$(systemctl --user show -P InvocationID "$1")
+    [ -n "$id" ] && journalctl --user -q -o cat _SYSTEMD_INVOCATION_ID="$id" 2>/dev/null | grep -qE 'Ready|Connected' && systemctl --user is-active -q "$1"
+}
+status() {
+    running && echo "Away mode is on." || echo "Away mode is off."
+    folders | while read -r f; do
+        if ! [ -d "$f" ]; then s="folder not found"
+        elif ! trusted "$f"; then s="needs your OK once: away add '$f'"
+        elif connected "$(unit "$f")"; then s="reachable from your phone"
+        elif running; then s="connecting…"
+        else s="ready for away mode"; fi
+        printf '  %-28s %s\n' "${f/#$HOME/\~}" "$s"
+    done
+    if running; then
+        systemctl --user is-active -q away-awake.service && echo "  The computer stays awake, also with the lid closed." || echo "  Warning: the computer may go to sleep."
+        on_battery && echo "  Warning: the charger isn't plugged in."
+    fi
+    [ -n "$(folders)" ] || echo "  No folders yet. Choose a project: ~/.local/bin/away add FOLDER"
+}
+on_battery() { grep -qs Discharging /sys/class/power_supply/BAT*/status; }
+remember_path() { [ ! -t 0 ] || { mkdir -p "$settings"; echo "PATH=\"$PATH\"" > "$settings/environment"; }; }  # so Claude finds the same programs as in your terminal
+tell() { echo "$1. $2"; [ -t 1 ] || notify-send -a "Away mode" -i phone "$1" "$2"; }
+on() {
+    local f n=0 ok=0
+    command -v claude >/dev/null || { tell "Away mode needs Claude Code" "Install it from claude.com/claude-code, then sign in."; exit 1; }
+    while read -r f; do [ -d "$f" ] && trusted "$f" && n=1; done < <(folders)
+    [ $n = 1 ] || { tell "Choose a project first" "In a terminal: ~/.local/bin/away add FOLDER"; exit 1; }
+    n=0
+    remember_path
+    if [ "$(loginctl show-user "$USER" -P Linger 2>/dev/null)" != yes ]; then
+        loginctl enable-linger && touch "$settings/linger"      # so it also starts after a restart, before you log in
+    fi
+    systemctl --user enable -q --now away-awake.service
+    while read -r f; do
+        [ -d "$f" ] && trusted "$f" || continue
+        systemctl --user enable -q --now "$(unit "$f")"; n=$((n + 1))
+    done < <(folders)
+    for _ in $(seq 20); do
+        ok=0
+        while read -r f; do connected "$(unit "$f")" && ok=$((ok + 1)); done < <(folders)
+        [ $ok -ge $n ] && break
+        sleep 1
+    done
+    local note="Open the Claude app, then Code."
+    ! on_battery || note="Plug the charger in! $note"
+    if [ $n -gt 0 ] && [ $ok = $n ]; then tell "Away mode is on" "$note"; else tell "Away mode is on, but only $ok of $n folders are connected" "It keeps trying. See: away status"; fi
+}
+off() {
+    systemctl --user stop 'away-claude@*'
+    rm -f ~/.config/systemd/user/default.target.wants/away-claude@*.service
+    systemctl --user disable -q --now away-awake.service
+    systemctl --user daemon-reload
+    if [ -e "$settings/linger" ]; then loginctl disable-linger; rm "$settings/linger"; fi
+    if systemctl --user is-active -q 'away-claude@*'; then tell "Away mode could not stop everything" "Your phone may still reach this computer. See: systemctl --user status 'away-claude@*'"; exit 1; fi
+    tell "Away mode is off" "Your phone can't reach this computer now, and closing the lid sleeps again."
+}
+case $1 in
+on) on ;;
+off) off ;;
+toggle) if running; then off; else on; fi ;;
+add)
+    f=$(realpath -e -- "${2:?Which folder?}") || exit 1
+    [ "$f" = "$HOME" ] && { echo "Not your whole home folder: Claude could then read everything in it from the phone. Choose a project folder."; exit 1; }
+    command -v claude >/dev/null || { echo "This needs Claude Code: https://claude.com/claude-code"; exit 1; }
+    if ! trusted "$f" || ! allowed; then
+        [ -t 0 ] || { echo "Run this in a terminal, it asks you a question."; exit 1; }
+        echo "Claude now asks whether you trust this folder, and the first time also whether your phone may connect."
+        echo "Answer y to both. (If it stays open afterwards, press Ctrl+C.)"; echo
+        trap : INT
+        (until trusted "$f" && allowed; do sleep 1; done; sleep 2; pkill -INT -P $$ -f remote-control) &      # both answered: come back here
+        (cd "$f" && exec claude remote-control)
+        kill $! 2>/dev/null
+        trap - INT; echo
+        trusted "$f" && allowed || { echo "Not added: Claude didn't get a yes, or see its message above."; exit 1; }
+    fi
+    mkdir -p "$settings"; remember_path
+    folders | grep -qxF "$f" || echo "${f/#$HOME/\~}" >> "$list"
+    if running; then on; else status; fi ;;
+remove)
+    f=$(realpath -m -- "${2:?Which folder?}")
+    systemctl --user disable -q --now "$(unit "$f")" 2>/dev/null
+    python3 - "$list" "$f" <<'PY'
+import os, sys
+lines = open(sys.argv[1]).readlines()
+open(sys.argv[1], "w").writelines(l for l in lines if os.path.expanduser(l.strip()) != sys.argv[2])
+PY
+    status ;;
+status | "") status ;;
+serve) exec claude remote-control --spawn=same-dir --permission-mode default ;;      # used by away-claude@.service
+*) sed -n 2,3p "$0"; exit 1 ;;
+esac

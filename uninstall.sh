@@ -19,7 +19,7 @@ generated=(
     .local/lib/qt6/files-look.so .local/lib/qt6/plugins/generic/libwallpaper.so .local/share/icons/wallpaper-files
     .local/share/color-schemes/Wallpaper.colors .local/share/libgedit-gtksourceview-300/styles/wallpaper.xml
     .local/share/org.kde.syntax-highlighting/themes/wallpaper.theme .local/share/onlyoffice/desktopeditors/uithemes/wallpaper.json
-    .local/share/themes/Wallpaper-{1,2} .cache/theme-switcher
+    .local/share/themes/Wallpaper-{1,2} .cache/theme-switcher .config/away
 )
 for file in ~/.config/{gtk-4.0/gtk.css,vivaldi/custom-css/theme-colors.css} ~/.config/mozilla/firefox/*/chrome/userChrome.css; do
     if grep -qs "Written by the theme switcher" "$file"; then generated+=("${file#"$HOME"/}"); fi
@@ -35,6 +35,7 @@ read -rp "Go on? [y/N] " answer
 [[ $answer == [yY]* ]] || { echo "Stopped; nothing was changed."; exit 1; }
 
 # ---- Services
+if [ -x ~/.local/bin/away ] && [ -d ~/.config/away ]; then ~/.local/bin/away off || true; fi
 systemctl --user disable --now hypridle.service battery-warning.service 2>/dev/null || true
 rm -f ~/.config/systemd/user/graphical-session.target.wants/plasma-polkit-agent.service
 

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Away Mode
+Comment=Use Claude Code on this computer from your phone: on or off
+Exec=sh -c "~/.local/bin/away toggle"
+Icon=phone
+Keywords=claude;phone;remote;

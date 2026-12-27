@@ -27,6 +27,7 @@
 - **Everyday tools on a key.** Film the screen, copy the text out of any picture, search emojis, pick a colour, reuse something you copied earlier.
 - **Custom Quickshell panels.** Control panel, Wi-Fi, clock and calendar with a timer, wallpaper picker, film library, volume and brightness display, lock screen and screensaver.
 - **Safe when you walk away.** It locks when idle and before sleep, and warns when the battery is low.
+- **Claude Code from your phone.** With [away mode](#away-mode), the computer stays awake while you are out, and you carry on from the Claude app.
 - **Easy to leave again.** One command updates it, one command removes it and brings your old files back.
 - **Easy to read.** Hyprland is set up in Lua, one short file per part, and `Super` + `/` lists every shortcut.
 
@@ -106,6 +107,7 @@ Apart from the packages, nothing outside your home folder is touched. Running it
   ```
 - **Films** are found in `~/Movies`, `~/Videos` and `~/Downloads`. The list is at the top of [`library.py`](config/quickshell/movies/library.py).
 - **Ask Claude** (`Super` + `A`) only works with [Claude Code](https://claude.com/claude-code) installed and signed in. Without it, the shortcut just says so.
+- **Out of the house?** Claude Code users can keep working from their phone, see [Away mode](#away-mode).
 
 ## Keybindings
 
@@ -194,6 +196,30 @@ hl.config({
 	animations = { enabled = false },
 })
 ```
+
+## Away mode
+
+For [Claude Code](https://claude.com/claude-code) users: keep working on this computer from your phone. It uses Claude's own [Remote Control](https://code.claude.com/docs/en/remote-control), so you need a Claude plan that includes it; an API key does not work. Everything here is optional, and nothing runs until you switch it on.
+
+1. Sign in once with `claude auth login`, and install the Claude app on your phone with the same account.
+2. Choose the projects your phone may reach. Claude asks whether you trust the folder:
+
+   ```sh
+   ~/.local/bin/away add ~/projects/my-app
+   ```
+3. Before you leave, plug in the charger and open **Away Mode** from the launcher (`Super` + `D`). Open it again to switch it off.
+4. On your phone, open the Claude app, then **Code**.
+
+While it is on, the computer doesn't sleep, not even with the lid closed, and Claude comes back by itself after a crash or a lost connection. The screen still locks. After a restart, log in once, or closing the lid puts it to sleep.
+
+| Command | What it does |
+| --- | --- |
+| `~/.local/bin/away on`, `off` | Switch it on or off |
+| `~/.local/bin/away status` | What your phone can reach now |
+| `~/.local/bin/away remove FOLDER` | Take a folder off the list |
+
+> [!NOTE]
+> Anyone who can use your Claude account can reach these folders while away mode is on. It starts Claude in the mode that asks before risky steps, and it refuses your whole home folder. For alerts on your phone, run `/config` in Claude Code and turn on the push options.
 
 ## Theming
 

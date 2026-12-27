@@ -175,5 +175,8 @@ else
     echo "Log out and choose \"Hyprland (uwsm-managed)\" on the login screen."
     echo "Without a login screen, log in and run: uwsm start hyprland-uwsm.desktop"
 fi
+if PATH=$PATH:~/.local/bin command -v claude >/dev/null && [ ! -d ~/.config/away ]; then
+    echo "You have Claude Code: to use it from your phone while you are out, run ~/.local/bin/away add FOLDER"
+fi
 echo "To take it all away again: ./uninstall.sh"
 echo "Super + / shows all shortcuts and changes them. Other changes of your own go in ~/.config/hypr/user.lua."

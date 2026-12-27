@@ -8,7 +8,7 @@ skip=(
     --exclude=.git --exclude=__pycache__ --exclude='*~' --exclude='*.bak' --exclude='*.backup-*'
     --exclude='*.island' --exclude='*.before-*' --exclude=before --exclude='before-*' --exclude='*.wants'
     # Only for this computer
-    --exclude=/hypr/{hyprland-gui.lua,user.lua,shortcuts.conf} --exclude='remind-install.*' --exclude='away-*' --exclude=keep-ready.service
+    --exclude=/hypr/{hyprland-gui.lua,user.lua,shortcuts.conf} --exclude='remind-install.*' --exclude=keep-ready.service
     --exclude=/theme/{boot,system,original,onlyoffice-plugin,connect.py}
     # Written by the theme engine for the current wallpaper
     --exclude=/theme/{current.json,spotify.json,wallpaper.tdesktop-theme}
@@ -29,12 +29,10 @@ cp ~/.config/starship.toml config/
 sed -i 's|"folders": "/home"|"folders": "/"|' config/fastfetch/config.jsonc
 # Without a prompt that starts with an empty line, the picture would cover the prompt
 sed -i 's|^\( *\){ "type": "colors".*|&,\n\1"break"|' config/fastfetch/config.jsonc
-# Away mode is only for this computer
-sed -i -e 's/^\(# 30 minutes: sleep\).*/\1/' -e 's/= systemctl --user is-active -q away-awake.service || systemctl suspend/= systemctl suspend/' config/hypr/hypridle.conf
 mkdir -p local/bin local/share/fonts
-cp ~/.local/bin/screensaver-{start,stop} local/bin/
+cp ~/.local/bin/{screensaver-{start,stop},away} local/bin/
 mkdir -p local/share/applications
-cp ~/.local/share/applications/shortcuts.desktop local/share/applications/
+cp ~/.local/share/applications/{shortcuts,away-mode}.desktop local/share/applications/
 rsync -rlpt ~/.local/share/fonts/outfit local/share/fonts/
 
 # Wallpapers: at most 2560x1600, and without hidden data such as where a photo was taken
