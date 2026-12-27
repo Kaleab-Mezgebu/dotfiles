@@ -1,40 +1,91 @@
 <div align="center">
 
+<img src="screenshots/hero.webp" alt="One desktop under six wallpapers, each with its own colours" width="100%">
+
 # Hyprland Dotfiles
 
-**An Arch Linux desktop whose colours follow the wallpaper.**
+**Pick a wallpaper. The whole desktop wears it.**
 
-[Features](#features) · [Installation](#installation) · [Settings](#settings) · [First steps](#first-steps) · [Keybindings](#keybindings) · [Graphics cards](#graphics-cards) · [Theming](#theming) · [Going back](#going-back) · [Licence](#licence)
+A calm Arch Linux desktop with its own panels, its own Settings app, and 222 wallpapers that are already themes.
 
-![The colours following the wallpaper](screenshots/demo.gif)
+[Tour](#tour) · [Installation](#installation) · [Settings](#settings) · [Files](#files) · [Keybindings](#keybindings) · [Theming](#theming) · [Going back](#going-back)
 
 </div>
 
-| Desktop | Overview: every window at once |
-| --- | --- |
-| ![Desktop with a terminal](screenshots/desktop.png) | ![Overview](screenshots/overview.png) |
-| **Launcher** | **Theme switcher** |
-| ![Launcher](screenshots/launcher.png) | ![Theme switcher](screenshots/themes.png) |
-| **Clock and calendar** | **The same desktop, another wallpaper** |
-| ![Clock and calendar](screenshots/clock.png) | ![Another theme](screenshots/other.png) |
-| **File manager** | **Look inside a photo, and make it your theme** |
-| ![File manager](screenshots/files.png) | ![A photo opened with Space](screenshots/peek.png) |
+## Tour
 
-## Features
+Press `Space` to look at a photo. Press `T`, and it becomes your wallpaper, your colours, your desktop. Press `T` again to go back.
 
-- **One wallpaper, one theme.** Choosing a wallpaper builds a palette from it and recolours the bar, launcher, terminal, notifications, file manager and more, without logging out.
-- **Over 220 wallpapers, ready to use.** Each one already has its theme, sorted by colour in the theme switcher.
-- **A Settings app made for it.** `Super` + `I`: drag the gap between two windows and your real windows move with it. Everything has an undo, and holding one button shows how it was before. [More](#settings)
-- **Look inside any file.** Press `Space` in the file manager: photos open large, films play, code is coloured, and a folder shows what fills it. One more key turns the photo into your theme. [More](#files)
-- **Shortcuts you can change by clicking.** Press `Super` + `/`, click a shortcut and press the new keys. Add your own for any program, website or command.
-- **See every window at once.** `Super` + `O` or three fingers up shows all workspaces. Type to find a window, or drag it to another workspace.
-- **Notifications that take you there.** `Super` + `N` lists what you missed. Click one, even hours later, and you are in that chat, browser tab or terminal.
-- **Everyday tools on a key.** Film the screen, copy the text out of any picture, search emojis, pick a colour, reuse something you copied earlier.
-- **Custom Quickshell panels.** Control panel, Wi-Fi, clock and calendar with a timer, wallpaper picker, film library, volume and brightness display, lock screen and screensaver.
+![Looking at photos in the file manager and turning them into the theme with one key](screenshots/demo.webp)
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="screenshots/themes.webp" alt="Theme switcher">
+<p><b>Themes, sorted by colour</b> · <kbd>Super</kbd> <kbd>W</kbd><br>
+The screen takes on each wallpaper's colours while you browse. Nothing to configure, no logging out.</p>
+</td>
+<td width="50%" valign="top">
+<img src="screenshots/overview.webp" alt="Overview of all windows">
+<p><b>Every window at once</b> · <kbd>Super</kbd> <kbd>O</kbd><br>
+Type to find one, or drag it to another workspace. Three fingers up does the same.</p>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="screenshots/files.webp" alt="File manager with coloured folders">
+<p><b>Files, calm and clear</b> · <kbd>Super</kbd> <kbd>E</kbd><br>
+Give a folder a colour with a right-click. The colours belong to the theme and change with it. <a href="#files">More</a></p>
+</td>
+<td valign="top">
+<img src="screenshots/peek.webp" alt="A photo opened with Space">
+<p><b>Look inside anything</b> · <kbd>Space</kbd><br>
+Films play, code is coloured, PDFs turn their pages, and a folder shows what fills it.</p>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="screenshots/settings.webp" alt="Settings app">
+<p><b>A real Settings app</b> · <kbd>Super</kbd> <kbd>I</kbd><br>
+Drag the gap between two windows, and your real windows move with it. Everything has an undo. <a href="#settings">More</a></p>
+</td>
+<td valign="top">
+<img src="screenshots/notifications.webp" alt="List of notifications">
+<p><b>Nothing gets lost</b> · <kbd>Super</kbd> <kbd>N</kbd><br>
+Click a notification, even hours later, and you are in that chat, browser tab or terminal.</p>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="screenshots/launcher.webp" alt="App launcher">
+<p><b>Launcher</b> · <kbd>Super</kbd> <kbd>D</kbd><br>
+Apps, commands and open windows in one place, beside your wallpaper.</p>
+</td>
+<td valign="top">
+<img src="screenshots/clock.webp" alt="Clock, calendar and timer">
+<p><b>Clock, calendar, timer</b><br>
+Click the clock. In the bar, the seconds run around its border instead of taking up space.</p>
+</td>
+</tr>
+</table>
+
+### 20 idle screens, drawn live in your colours
+
+![Six of the idle screens: dunes, an eclipse, an aurora, an orbit clock, silk and star trails](screenshots/idle.webp)
+
+### And the small things
+
+- **Copy text out of any picture** with `Super` + `Shift` + `T`, even from a paused video.
+- **Continue any film where you stopped.** `Super` + `F` shows you the exact moment.
+- **Change any shortcut by clicking it.** `Super` + `/`, then press the new keys. [More](#keybindings)
+- **Film the screen, search emojis, pick a colour,** or reuse something you copied earlier, each on one key.
+- **Windows move like cloth,** and any of them can become tabs with `Super` + `G`.
+- **Claude Code from your phone.** The computer stays awake while you are out. [More](#away-mode)
 - **Safe when you walk away.** It locks when idle and before sleep, and warns when the battery is low.
-- **Claude Code from your phone.** With [away mode](#away-mode), the computer stays awake while you are out, and you carry on from the Claude app.
-- **Easy to leave again.** One command updates it, one command removes it and brings your old files back.
-- **Easy to read.** Hyprland is set up in Lua, one short file per part, and `Super` + `/` lists every shortcut.
+- **Easy to leave.** One command updates it. One command removes it and brings your old files back.
+
+<details>
+<summary><b>What it is made of</b></summary>
 
 | Part | Used here |
 | --- | --- |
@@ -52,12 +103,16 @@
 | Filming, text from the screen, emojis | wf-recorder, tesseract, rofi-emoji |
 | Editor, optional | Neovim ([LazyVim](https://www.lazyvim.org)) |
 
+Hyprland is set up in Lua, one short file per part.
+
+</details>
+
 ## Installation
 
 You need Arch Linux, or a distribution based on it, and a Hyprland version that reads `hyprland.lua`. It was made on Hyprland 0.57.
 
 ```sh
-sudo pacman -Syu --needed git      # a minimal Arch does not have git yet; this also updates the system
+sudo pacman -Syu --needed git
 git clone --depth 1 https://github.com/Kaleab-Mezgebu/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ./install.sh --dry-run      # only shows what would change
@@ -94,8 +149,6 @@ Apart from the packages, nothing outside your home folder is touched. Running it
 > So far this has only been used on one laptop with Intel graphics. The installer, the update and the removal were tested on a fresh Arch in a virtual machine. The steps for AMD and NVIDIA cards have not been tried on real ones yet. If something goes wrong on yours, please open an issue.
 
 ## Settings
-
-![Settings, with the gaps being changed](screenshots/settings.png)
 
 Press `Super` + `I`, or open *Settings* from the app launcher. Changes show at once, and typing searches everything.
 
@@ -149,7 +202,7 @@ Press `Super` + `I`, or open *Settings* from the app launcher. Changes show at o
 - **Add your own** opens any program, website or command.
 - **Undo** and **Reset all** bring the old keys back.
 
-![Changing a shortcut](screenshots/shortcuts.png)
+![All shortcuts, ready to be changed](screenshots/shortcuts.webp)
 
 Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer never touches. The keys you start with are set in [`keys.lua`](config/hypr/keys.lua) and [`panels.lua`](config/hypr/panels.lua).
 
