@@ -8,7 +8,7 @@
 
 A calm Arch Linux desktop with its own panels, its own Settings app, and 222 wallpapers that are already themes.
 
-[Tour](#tour) · [Installation](#installation) · [Settings](#settings) · [Files](#files) · [Keybindings](#keybindings) · [Theming](#theming) · [Going back](#going-back)
+[Tour](#tour) · [Installation](#installation) · [Settings](#settings) · [Files](#files) · [Keybindings](#keybindings) · [Theming](#theming) · [Going back](#going-back) · [Support](#support)
 
 </div>
 
@@ -335,9 +335,20 @@ This removes the desktop's files and puts back the ones you had before, includin
 
 The packages stay too, because other programs may need them by now. It lists the ones that were installed for this desktop, so you can remove what you don't want.
 
+## Support
+
+This desktop is free, and it stays free. If it makes your day a little nicer, you can help me keep working on it. My Ethereum address:
+
+```
+0xEb0A5406Efa13a562A9114fd88B61647A048C34b
+```
+
+A star or a kind word helps too. Thank you.
+
 ## Credits
 
-- The wallpapers were collected from around the web and belong to their makers. If one is yours and you want it credited or removed, open an issue.
+- The wallpapers were collected from around the web and belong to their makers. [The ones known so far](CREDITS.md) are credited by name. If one is yours, open an issue and it will be credited or removed.
+- The green Porsche in the pictures is by [Singer Vehicle Design](https://singervehicledesign.com).
 - [LazyVim](https://github.com/LazyVim/LazyVim) for the Neovim starter, under [its own licence](extras/nvim/LICENSE).
 - [Material Design Icons](https://pictogrammers.com/library/mdi/) for the symbols in the file manager, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts), the bundled font, under the [Open Font License](local/share/fonts/outfit/OFL.txt).
