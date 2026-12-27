@@ -15,7 +15,7 @@ folder=~/Videos/Recordings
 mkdir -p "$folder"
 file="$folder/$(date +%Y-%m-%d_%H-%M-%S).mp4"
 # Said first and gone again, so it isn't in the film
-notify-send -a Recording -t 1200 "Filming starts now" "Press the same keys again to stop"
+notify-send -e -a Recording -t 1200 "Filming starts now" "Press the same keys again to stop"
 sleep 1.7
 raw="$folder/.$$.mp4"
 # Even sizes and yuv420p, or phones and browsers can't play it
@@ -28,7 +28,7 @@ wait $!
 rm -f "$raw"
 if [ -s "$file" ]; then
     printf 'file://%s\n' "$file" | wl-copy --type text/uri-list
-    [ "$(notify-send -a Recording --action=default=Open "Recording saved" "$(basename "$file"), also copied")" = default ] && xdg-open "$file"
+    notify-send -a Recording -i video-x-generic -h "string:x-open:$file" "Recording saved" "$(basename "$file"), also copied"
 else
     notify-send -u critical "Couldn't film the screen"
 fi

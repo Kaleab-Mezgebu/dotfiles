@@ -24,6 +24,7 @@
 - **Over 220 wallpapers, ready to use.** Each one already has its theme, sorted by colour in the theme switcher.
 - **Shortcuts you can change by clicking.** Press `Super` + `/`, click a shortcut and press the new keys. Add your own for any program, website or command.
 - **See every window at once.** `Super` + `O` or three fingers up shows all workspaces. Type to find a window, or drag it to another workspace.
+- **Notifications that take you there.** `Super` + `N` lists what you missed. Click one, even hours later, and you are in that chat, browser tab or terminal.
 - **Everyday tools on a key.** Film the screen, copy the text out of any picture, search emojis, pick a colour, reuse something you copied earlier.
 - **Custom Quickshell panels.** Control panel, Wi-Fi, clock and calendar with a timer, wallpaper picker, film library, volume and brightness display, lock screen and screensaver.
 - **Safe when you walk away.** It locks when idle and before sleep, and warns when the battery is low.
@@ -37,7 +38,7 @@
 | Bar | Waybar |
 | Panels, lock screen, screensaver | [Quickshell](https://quickshell.org) |
 | Launcher | Rofi |
-| Notifications | Dunst |
+| Notifications | Quickshell, with Dunst as a spare |
 | Terminal and prompt | Kitty, Starship |
 | File manager | Dolphin |
 | Video | mpv |
@@ -133,6 +134,7 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 | `Super` + `W` | Theme switcher |
 | `Super` + `T` | Wallpaper picker |
 | `Super` + `O` | Overview of all windows |
+| `Super` + `N` | Notifications you missed |
 | `Super` + `F` | Films |
 | `Super` + `L` | Lock the screen |
 | `Super` + `Shift` + `L` | Log out, after asking |

@@ -11,7 +11,7 @@ mkdir -p "$folder"
 file="$folder/$(date +%Y-%m-%d_%H-%M-%S).png"
 if grim "${args[@]}" "$file"; then
     wl-copy --type image/png < "$file"
-    notify-send -a Screenshot -i "$file" "Screenshot saved" "Also copied, ready to paste"
+    notify-send -a Screenshot -i "$file" -h "string:x-open:$file" "Screenshot saved" "Also copied, ready to paste"
 else
     notify-send -u critical "Couldn't take the screenshot"
 fi

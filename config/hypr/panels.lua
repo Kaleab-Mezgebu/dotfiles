@@ -27,7 +27,10 @@ hl.layer_rule({
 	no_anim = true, -- it has its own animations
 })
 
--- Control panel, Wi-Fi, wallpapers, volume display, shortcuts
+-- Notifications: the pop-ups, and a list of what you missed
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.config/quickshell/notifications/toggle.sh"), { description = "Notifications" })
+
+-- Control panel, Wi-Fi, wallpapers, volume display, shortcuts, notifications
 hl.layer_rule({
 	name = "control-panel",
 	match = { namespace = "^control-panel$" },
@@ -38,7 +41,7 @@ hl.layer_rule({
 
 hl.layer_rule({
 	name = "soft-panels",
-	match = { namespace = "^(wifi-panel|wallpaper-picker|osd|shortcuts)$" },
+	match = { namespace = "^(wifi-panel|wallpaper-picker|osd|shortcuts|notifications|notifications-panel)$" },
 	no_anim = true, -- they have their own animations
 	blur = true,
 	ignore_alpha = 0.5, -- blur the panel, not its shadow

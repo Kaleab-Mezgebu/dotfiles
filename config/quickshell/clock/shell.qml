@@ -128,7 +128,7 @@ ShellRoot {
             if (root.remaining > 0) { root.tell(); return; }
             let minutes = Math.round(root.total / 60000);
             root.stopTimer();
-            Quickshell.execDetached(["dunstify", "-a", "Clock", "-u", "critical", "Time's up", "Your " + minutes + " minute timer has finished."]);
+            Quickshell.execDetached(["notify-send", "-a", "Clock", "-u", "critical", "Time's up", "Your " + minutes + " minute timer has finished."]);
             Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"]);
             if (!root.shown) leave.restart();
         }

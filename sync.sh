@@ -33,6 +33,8 @@ mkdir -p local/bin local/share/fonts
 cp ~/.local/bin/{screensaver-{start,stop},away} local/bin/
 mkdir -p local/share/applications
 cp ~/.local/share/applications/{shortcuts,away-mode}.desktop local/share/applications/
+mkdir -p local/share/dbus-1/services
+cp ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service local/share/dbus-1/services/
 rsync -rlpt ~/.local/share/fonts/outfit local/share/fonts/
 
 # Wallpapers: at most 2560x1600, and without hidden data such as where a photo was taken

@@ -170,10 +170,10 @@ fi
 # ---- Services
 if systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload
-    systemctl --user enable hypridle.service battery-warning.service
+    systemctl --user enable hypridle.service battery-warning.service notifications.service
     systemctl --user add-wants graphical-session.target plasma-polkit-agent.service
 else
-    echo "Later, once logged in, run: systemctl --user enable hypridle.service battery-warning.service"
+    echo "Later, once logged in, run: systemctl --user enable hypridle.service battery-warning.service notifications.service"
 fi
 
 say "Done"

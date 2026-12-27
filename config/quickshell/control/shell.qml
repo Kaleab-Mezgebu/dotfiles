@@ -49,6 +49,8 @@ ShellRoot {
     property bool wifiOn: true
     property string wifiName: ""
     property bool dnd: false
+    property int news: 0                // notifications you have not seen
+    readonly property string notes: Quickshell.env("HOME") + "/.config/quickshell/notifications/toggle.sh"
 
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool btOn: adapter?.enabled ?? false
@@ -124,14 +126,15 @@ ShellRoot {
         running: true
         environment: ({ LC_ALL: "C.UTF-8" })
         command: ["sh", "-c",
-            "nmcli radio wifi 2>/dev/null || echo disabled; dunstctl is-paused || echo false; brightnessctl -c backlight -e2 -m 2>/dev/null | head -n1 | cut -d, -f4 | grep . || echo none;"
+            "nmcli radio wifi 2>/dev/null || echo disabled; cat $XDG_RUNTIME_DIR/notifications 2>/dev/null | grep . || echo off 0; brightnessctl -c backlight -e2 -m 2>/dev/null | head -n1 | cut -d, -f4 | grep . || echo none;"
             + "nmcli -t -f TYPE,NAME connection show --active | sed -n 's/^802-11-wireless://p' | head -n1"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let l = text.split("\n");
                 if (l.length < 4) return;
                 root.wifiOn = l[0] !== "disabled";
-                root.dnd = l[1] === "true";
+                root.dnd = l[1].startsWith("on");
+                root.news = parseInt(l[1].split(" ")[1]) || 0;
                 brightness.visible = l[2] !== "none";       // a separate monitor has no brightness to set
                 if (!brightness.dragging && !brightnessSet.running) brightness.value = parseInt(l[2]) / 100 || 0;
                 root.wifiName = l[3].replace(/\\(.)/g, "$1");
@@ -487,10 +490,12 @@ ShellRoot {
                         }
                         Tile {
                             icon: root.glyph(root.dnd ? 0xf009b : 0xf009a)
-                            title: "Do not disturb"
-                            detail: root.dnd ? "On" : "Off"
-                            on: root.dnd
-                            onToggled: root.run(["dunstctl", "set-paused", "toggle"])
+                            title: "Alerts"
+                            detail: root.dnd ? "Silent" : root.news ? root.news + " new" : "On"
+                            more: true
+                            on: !root.dnd
+                            onToggled: root.run([root.notes, "quiet"])
+                            onOpened: { Quickshell.execDetached(["sh", "-c", 'sleep 0.25; exec "$1"', "sh", root.notes]); root.close(); }
                         }
                         Tile {
                             readonly property bool live: root.mic?.audio ? !root.mic.audio.muted : false

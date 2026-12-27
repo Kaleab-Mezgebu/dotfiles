@@ -45,7 +45,7 @@ def apply(path, wallpaper=True):
     for f in failed:
         print("failed -", f, file=sys.stderr)
     if failed:
-        subprocess.run(["dunstify", "Theme switcher", "Couldn't recolour:\n" + "\n".join(failed)])
+        subprocess.run(["notify-send", "Theme switcher", "Couldn't recolour:\n" + "\n".join(failed)])
     return not failed
 
 
