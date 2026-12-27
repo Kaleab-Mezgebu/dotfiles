@@ -137,7 +137,7 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 | `Print` or `Super` + `Shift` + `S` | Screenshot of an area, saved and copied |
 | `Shift` + `Print` | Screenshot of the whole screen |
 | `Super` + `Shift` + `V` | Clipboard history |
-| `Super` + `.` | Emojis |
+| `Super` + `.` | Emojis: `Enter` types it, `Shift` + `Enter` adds several |
 | `Super` + `Shift` + `T` | Copy the text in an area of the screen |
 | `Super` + `Shift` + `R` | Film an area; again to stop |
 | `Super` + `Ctrl` + `R` | Film the whole screen; again to stop |
