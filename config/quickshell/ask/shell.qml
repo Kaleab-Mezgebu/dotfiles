@@ -45,6 +45,7 @@ ShellRoot {
     }
 
     readonly property string home: Quickshell.env("HOME")
+    readonly property string program: Quickshell.env("ASK_CLAUDE") || home + "/.local/bin/claude"      // found by toggle.sh
     readonly property string dataDir: home + "/.local/share/claude-ask"
     function glyph(code) { return String.fromCodePoint(code); }
     function css(c) { return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + "," + Math.round(c.a * 255) + ")"; }
@@ -164,7 +165,7 @@ ShellRoot {
             property string errors: ""
             workingDirectory: root.dataDir
             environment: ({ CLAUDECODE: null, CLAUDE_CODE_ENTRYPOINT: null, CLAUDE_CODE_MAX_RETRIES: "3" })
-            command: [root.home + "/.local/bin/claude", "-p",
+            command: [root.program, "-p",
                 "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
                 "--model", root.model, "--effort", "low",
                 "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch",
@@ -225,7 +226,7 @@ ShellRoot {
     // The same conversation in a terminal, with everything Claude Code can do
     function openTerminal() {
         if (!sessionId || busy) return;
-        Quickshell.execDetached(["kitty", "--directory", dataDir, home + "/.local/bin/claude", "--resume", sessionId]);
+        Quickshell.execDetached(["kitty", "--directory", dataDir, program, "--resume", sessionId]);
         close();
         reset();
     }

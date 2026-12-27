@@ -3,6 +3,7 @@
 #   away on | off | toggle | status     away add FOLDER | remove FOLDER
 # Needs Claude Code, signed in with a Claude plan (not an API key).
 settings=~/.config/away list=$settings/folders
+[ -t 0 ] || [ ! -f $settings/environment ] || . $settings/environment      # from the launcher: the programs of your terminal
 PATH=$PATH:$HOME/.local/bin          # where Claude's own installer puts it
 folders() { grep -vE '^\s*(#|$)' "$list" 2>/dev/null | sed "s|^~|$HOME|"; }
 unit() { systemd-escape --template=away-claude@.service --path "$1"; }
