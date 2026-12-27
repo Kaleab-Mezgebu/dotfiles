@@ -158,6 +158,15 @@ python3 ~/.config/theme/theme.py index | awk -F/ '$1 % 25 == 0 || $1 == $2 { pri
     echo "Dolphin keeps its normal look: its theme could not be built."
 python3 ~/.config/theme/files-look/folders.py
 
+# ---- The window for opening and saving files: folders first, and your usual folders at the side
+gsettings set org.gtk.Settings.FileChooser sort-directories-first true 2>/dev/null || true
+if [ ! -e ~/.config/gtk-3.0/bookmarks ] && [ ! -e ~/.config/user-dirs.dirs ]; then
+    mkdir -p ~/.config/gtk-3.0
+    for folder in Downloads Documents Pictures Videos; do
+        if [ -d ~/$folder ]; then echo "file://$HOME/$folder"; fi
+    done > ~/.config/gtk-3.0/bookmarks
+fi
+
 # ---- Services
 if systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload

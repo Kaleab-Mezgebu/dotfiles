@@ -46,6 +46,19 @@ hl.window_rule({
 	center = true,
 })
 
+-- The file picker remembers its size from the largest screen, and then its buttons would be off a smaller one
+hl.window_rule({
+	name = "portal-fits-screen",
+	match = { class = "xdg-desktop-portal-gtk" },
+	max_size = "(monitor_w*0.9) (monitor_h*0.86)",
+})
+hl.window_rule({
+	name = "file-picker-size",
+	match = { class = "xdg-desktop-portal-gtk", title = ".*(Open|Save|Select|Choose|Upload|File|Folder|Image).*" },
+	size = "min(monitor_w*0.8,1080) min(monitor_h*0.8,700)",
+	center = true,
+})
+
 -- Picture-in-picture stays in the corner, on every workspace
 hl.window_rule({
 	name = "picture-in-picture",

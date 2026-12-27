@@ -305,6 +305,8 @@ scrollbar slider { background: alpha(%(text)s, .24); border-radius: 8px; }
 scrollbar slider:hover { background: %(accent)s; }
 treeview.view:selected, row:selected { background-color: alpha(%(accent)s, .24); color: %(text)s; }
 row { border-radius: 10px; }
+filechooser #pathbarbox { background: %(bg)s; border-color: transparent; }
+filechooser treeview.view { outline-color: transparent; }
 textview text selection, entry selection { background-color: %(accent)s; color: %(bg)s; }
 """ % c
     # Outrank the stock theme's more specific selectors
