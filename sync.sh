@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # For the maintainer: copies the live setup here, without anything personal or tied to one computer.
-#   ./sync.sh        nothing is committed or pushed
+#   ./sync.sh              nothing is committed or pushed
+#   ./sync.sh NAME...      also publishes these new wallpapers; no other picture ever goes along
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -48,10 +49,12 @@ keep_private=" hollow-knight golden-ring green-travellers kirby-dive blue-watcht
     black-hole crescent-village itachi-crows kakashi-lines naruto-sage naruto-silhouette sasuke uchiha-crest galaxy-hills
     night-island breezy-valley hidden-cliffs hill-cottage meadow-nap sunbeam-glade mint-forest cedar-path
     blue-bloom dark-bloom green-hill "
+export wanted=" $* "
 export keep_private=$(echo " "$keep_private" ")
 shrink() {
     local new="wallpapers/$(basename "${1%.*}").jpg"
     [[ $keep_private != *" $(basename "${1%.*}") "* ]] || return 0
+    if [ ! -e "$new" ] && [[ $wanted != *" $(basename "${1%.*}") "* ]]; then echo "Not published: $(basename "$1")"; return 0; fi
     [ "$new" -nt "$1" ] || ffmpeg -nostdin -v error -y -i "$1" -frames:v 1 -map_metadata -1 -q:v 4 -vf \
         "scale=w='min(2560,iw)':h='min(1600,ih)':force_original_aspect_ratio=increase:flags=lanczos,format=yuvj420p" "$new"
 }
