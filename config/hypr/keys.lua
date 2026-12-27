@@ -2,16 +2,19 @@
 -- The keys here are the ones you start with: changes are kept in shortcuts.conf, see shortcuts.lua.
 -- Panels made with Quickshell have theirs in panels.lua.
 local shortcuts = require("shortcuts")
+local settings = require("settings")
 local mainMod = "SUPER"
-local terminal = "kitty"
-local fileManager = "dolphin"
 local menu = "rofi -show drun"
 local browser = 'gtk-launch "$(xdg-settings get default-web-browser)"' -- the one chosen as default
 
 shortcuts.section("Apps and panels")
-hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal), { description = "Terminal" })
+hl.bind(mainMod .. " + RETURN", function()
+	hl.exec_cmd(settings.get("apps.terminal", "kitty"))
+end, { description = "Terminal" })
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.config/quickshell/control/toggle.sh"), { description = "Control panel" })
-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), { description = "Files" })
+hl.bind(mainMod .. " + E", function()
+	hl.exec_cmd(settings.get("apps.files", "dolphin"))
+end, { description = "Files" })
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu), { description = "Apps" })
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(browser), { description = "Browser" })
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("~/.config/quickshell/wallpapers/toggle.sh"), { description = "Wallpapers" })
@@ -55,22 +58,23 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, descr
 
 shortcuts.section("Sound and light")
 -- Laptop multimedia keys for volume and LCD brightness
--- A tap moves by `tap` percent; holding the key glides by `hold` percent, 25 times a second
-local function level(name, key, tap, hold, command)
+-- A tap moves by `tap` percent; holding the key glides by `hold` percent, 25 times a second.
+-- `step` is what the Settings app calls it
+local function level(name, key, step, tap, hold, command)
 	local held = false
 	hl.bind(key, function()
-		hl.exec_cmd(string.format(command, held and hold or tap))
+		hl.exec_cmd(string.format(command, math.floor(settings.get(step, tap) * (held and hold / tap or 1) + 0.5)))
 		held = true
 	end, { locked = true, repeating = true, description = name })
 	hl.bind(key, function()
 		held = false
 	end, { locked = true, release = true, description = name })
 end
-level("Louder", "XF86AudioRaiseVolume", 2, 1, "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ %d%%+")
-level("Quieter", "XF86AudioLowerVolume", 2, 1, "wpctl set-volume @DEFAULT_AUDIO_SINK@ %d%%-")
+level("Louder", "XF86AudioRaiseVolume", "keys.volume", 2, 1, "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ %d%%+")
+level("Quieter", "XF86AudioLowerVolume", "keys.volume", 2, 1, "wpctl set-volume @DEFAULT_AUDIO_SINK@ %d%%-")
 -- -e2: curved like the sound scale, so every step looks equally big; -n1200: never too dark to read
-level("Brighter screen", "XF86MonBrightnessUp", 4, 3, "brightnessctl -q -e2 set %d%%+")
-level("Darker screen", "XF86MonBrightnessDown", 4, 3, "brightnessctl -q -e2 -n1200 set %d%%-")
+level("Brighter screen", "XF86MonBrightnessUp", "keys.light", 4, 3, "brightnessctl -q -e2 set %d%%+")
+level("Darker screen", "XF86MonBrightnessDown", "keys.light", 4, 3, "brightnessctl -q -e2 -n1200 set %d%%-")
 hl.bind(
 	"XF86AudioMute",
 	hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
@@ -101,6 +105,7 @@ end
 shortcuts.section("System")
 bind(mainMod .. " + L", "Lock the screen", hl.dsp.exec_cmd("~/.config/quickshell/lock/lock.sh"))
 bind(mainMod .. " + SHIFT + L", "Log out", hl.dsp.exec_cmd(scripts .. "logout.sh"))
+bind(mainMod .. " + I", "Settings", hl.dsp.exec_cmd("~/.config/quickshell/settings/toggle.sh"))
 bind(mainMod .. " + slash", "Shortcuts", hl.dsp.exec_cmd("~/.config/quickshell/shortcuts/toggle.sh"))
 bind(mainMod .. " + SHIFT + V", "Clipboard history", hl.dsp.exec_cmd(scripts .. "clipboard.sh"))
 bind(mainMod .. " + period", "Emojis", hl.dsp.exec_cmd(scripts .. "emoji.sh"))

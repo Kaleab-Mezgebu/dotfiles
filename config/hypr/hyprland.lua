@@ -14,7 +14,7 @@ require("keys")
 require("panels") -- Quickshell panels
 
 shortcuts.section("Your own")
--- Only on this computer, so neither is in the repository (nor is shortcuts.conf):
+-- Only on this computer, so neither is in the repository (nor are shortcuts.conf and settings.json):
 -- hyprland-gui.lua is written by HyprMod (screens, cursor); user.lua is for your own changes
 for _, name in ipairs({ "hyprland-gui", "user" }) do
 	local file = io.open(os.getenv("HOME") .. "/.config/hypr/" .. name .. ".lua")
@@ -24,6 +24,7 @@ for _, name in ipairs({ "hyprland-gui", "user" }) do
 	end
 end
 
+require("settings").finish() -- what you chose in the Settings app (Super + I) wins
 shortcuts.finish()
 
 -- Theme switcher

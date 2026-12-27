@@ -2,10 +2,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
-// The idle screen: runs the design named in the file "choice". Any key or click ends it.
+// The idle screen: runs the design named in the file "choice", or in IDLE_DESIGN to try one.
+// Any key or click ends it.
 ShellRoot {
     id: root
-    readonly property string design: choice.text().trim()
+    readonly property string design: Quickshell.env("IDLE_DESIGN") || choice.text().trim()
     FileView { id: choice; path: Qt.resolvedUrl("choice").toString().slice(7); blockLoading: true }
     Live { id: live }
     Variants {

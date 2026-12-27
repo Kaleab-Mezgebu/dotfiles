@@ -188,4 +188,4 @@ if PATH=$PATH:~/.local/bin command -v claude >/dev/null && [ ! -d ~/.config/away
     echo "You have Claude Code: to use it from your phone while you are out, run ~/.local/bin/away add FOLDER"
 fi
 echo "To take it all away again: ./uninstall.sh"
-echo "Super + / shows all shortcuts and changes them. Other changes of your own go in ~/.config/hypr/user.lua."
+echo "Super + I opens Settings, and Super + / shows all shortcuts and changes them. Anything else of your own goes in ~/.config/hypr/user.lua."

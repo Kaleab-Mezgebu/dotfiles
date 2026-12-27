@@ -4,7 +4,7 @@
 
 **An Arch Linux desktop whose colours follow the wallpaper.**
 
-[Features](#features) · [Installation](#installation) · [First steps](#first-steps) · [Keybindings](#keybindings) · [Graphics cards](#graphics-cards) · [Theming](#theming) · [Going back](#going-back) · [Licence](#licence)
+[Features](#features) · [Installation](#installation) · [Settings](#settings) · [First steps](#first-steps) · [Keybindings](#keybindings) · [Graphics cards](#graphics-cards) · [Theming](#theming) · [Going back](#going-back) · [Licence](#licence)
 
 ![The colours following the wallpaper](screenshots/demo.gif)
 
@@ -22,6 +22,7 @@
 
 - **One wallpaper, one theme.** Choosing a wallpaper builds a palette from it and recolours the bar, launcher, terminal, notifications, file manager and more, without logging out.
 - **Over 220 wallpapers, ready to use.** Each one already has its theme, sorted by colour in the theme switcher.
+- **A Settings app made for it.** `Super` + `I`: drag the gap between two windows and your real windows move with it. Everything has an undo, and holding one button shows how it was before. [More](#settings)
 - **Shortcuts you can change by clicking.** Press `Super` + `/`, click a shortcut and press the new keys. Add your own for any program, website or command.
 - **See every window at once.** `Super` + `O` or three fingers up shows all workspaces. Type to find a window, or drag it to another workspace.
 - **Notifications that take you there.** `Super` + `N` lists what you missed. Click one, even hours later, and you are in that chat, browser tab or terminal.
@@ -89,16 +90,28 @@ Apart from the packages, nothing outside your home folder is touched. Running it
 > [!WARNING]
 > So far this has only been used on one laptop with Intel graphics. The installer, the update and the removal were tested on a fresh Arch in a virtual machine. The steps for AMD and NVIDIA cards have not been tried on real ones yet. If something goes wrong on yours, please open an issue.
 
+## Settings
+
+![Settings, with the gaps being changed](screenshots/settings.png)
+
+Press `Super` + `I`, or open *Settings* from the app launcher. Changes show at once, and typing searches everything.
+
+- **Windows, theme and motion:** gaps, corners, borders, blur, tiling, how springy windows are, or a new theme every day.
+- **Screens:** drag them to where they stand. A new resolution goes back by itself after 15 seconds, unless you keep it.
+- **Night light** at your own times or with the sun, worked out on your computer without looking anything up online.
+- **Idle and lock:** drag each step along a line of time, and try all 20 idle screens.
+- **Sound, keyboard languages, mouse, clock and default apps.**
+
+`Ctrl` + `Z` undoes, and *This computer* lists all you changed, with a way back for each. Your choices are kept in `~/.config/hypr/settings.json`, which the installer never touches.
+
 ## First steps
 
-- **Your own changes** go in `~/.config/hypr/user.lua`. It is read last, so it wins, and the installer never touches it. For example:
+- **Your own changes** go in `~/.config/hypr/user.lua`. The installer never touches it, and only what you choose in Settings wins over it. For example:
 
   ```lua
-  hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 1 })
-  hl.config({ input = { kb_layout = "de" } })
+  hl.bind("SUPER + F12", hl.dsp.exec_cmd("kitty htop"))
+  hl.window_rule({ match = { class = "^steam$" }, workspace = "9" })
   ```
-
-  Screens work without this: each one gets its preferred mode. `hyprctl monitors` shows their names.
 - **More wallpapers** go in `~/Pictures/Wallpapers`. Press `Super` + `W` to choose one.
 - **The prompt and welcome picture** are up to you. To use them, add these lines to the end of `~/.bashrc`:
 
@@ -126,6 +139,7 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 | Keys | Action |
 | --- | --- |
 | `Super` + `/` | **See and change all shortcuts** |
+| `Super` + `I` | **Settings** |
 | `Super` + `Return` | Terminal |
 | `Super` + `D` | App launcher |
 | `Super` + `E` | File manager |
@@ -173,7 +187,7 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 
 </details>
 
-Left alone, the computer shows a screensaver after 5 minutes, locks after 10, turns the screen off after 11 and sleeps after 30. Change this in [`hypridle.conf`](config/hypr/hypridle.conf).
+Left alone, the computer shows a screensaver after 5 minutes, locks after 10, turns the screen off after 11 and sleeps after 30. Change this in Settings, under *Idle and lock*.
 
 There are 20 screensavers, all in the colours of your wallpaper. To see them live and pick one with `Enter`, run `~/.config/quickshell/idle/show.sh`.
 
@@ -247,7 +261,7 @@ cd ~/dotfiles
 ./uninstall.sh              # asks first
 ```
 
-This removes the desktop's files and puts back the ones you had before, including your GTK theme. Nothing is thrown away: what it removes goes to `~/dotfiles-removed-<date>`. Your own `user.lua` and `shortcuts.conf` stay in `~/.config/hypr`, and so do pictures you added.
+This removes the desktop's files and puts back the ones you had before, including your GTK theme. Nothing is thrown away: what it removes goes to `~/dotfiles-removed-<date>`. Your own `user.lua`, `shortcuts.conf` and `settings.json` stay in `~/.config/hypr`, and so do pictures you added.
 
 The packages stay too, because other programs may need them by now. It lists the ones that were installed for this desktop, so you can remove what you don't want.
 

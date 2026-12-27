@@ -29,7 +29,7 @@ for file in "${files[@]}"; do [ -e ~/"$file" ] && echo "$file"; done > "$state/t
 echo "$(wc -l < "$state/there") files of this desktop go to $removed"
 if [ -d "$before" ]; then echo "$(find "$before" -type f ! -name gtk-theme.txt | wc -l) files you had before come back from $before"
 else echo "You had none of these files before, so there is nothing to put back."; fi
-echo "Kept: your own pictures, films, ~/.config/hypr/user.lua and shortcuts.conf"
+echo "Kept: your own pictures, films, ~/.config/hypr/user.lua, shortcuts.conf and settings.json"
 [ "${1:-}" != --dry-run ] || exit 0
 read -rp "Go on? [y/N] " answer
 [[ $answer == [yY]* ]] || { echo "Stopped; nothing was changed."; exit 1; }

@@ -14,11 +14,22 @@ import QtQuick.Layouts
 ShellRoot {
     id: root
 
-    // ---- Things you may want to change ----
-    readonly property int stay: 8000            // how long a pop-up stays, in milliseconds
+    // ---- Things you may want to change; the first and third are in the Settings app too ----
+    readonly property int stay: (mine["alerts.stay"] ?? 8) * 1000       // how long a pop-up stays, in milliseconds
     readonly property int atMost: 100           // how many are kept
-    readonly property int days: 7               // and for how long
+    readonly property int days: mine["alerts.days"] ?? 7                // and for how long
     readonly property int popups: 4             // how many pop-ups at once
+
+    // ---- From the Settings app (Super+I) ----
+    property var mine: ({})
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/hypr/settings.json"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.mine = JSON.parse(text()) ?? {}; } catch (e) { } }
+    }
 
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
@@ -238,7 +249,7 @@ ShellRoot {
     }
     function step(by) { if (items.length) choice = Math.max(0, Math.min(items.length - 1, choice + by)); }
 
-    function clock(t) { return Qt.formatTime(new Date(t), "HH:mm"); }
+    function clock(t) { return Qt.formatTime(new Date(t), mine["clock.hours"] === 12 ? "h:mm AP" : "HH:mm"); }
     function ago(t) {
         let m = Math.floor((now - t) / 6e4);
         return m < 1 ? "now" : m < 60 ? m + " min" : clock(t);

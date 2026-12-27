@@ -8,7 +8,8 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("qs -n -p ~/.config/quickshell/osd/shell.qml") -- volume and brightness display
 	-- These two need: sudo pacman -S cliphist hyprsunset
 	hl.exec_cmd("command -v cliphist && wl-paste --watch cliphist store") -- clipboard history
-	hl.exec_cmd("command -v hyprsunset && hyprsunset") -- night light, see hyprsunset.conf
+	hl.exec_cmd("~/.config/quickshell/settings/helper.py night") -- night light
+	hl.exec_cmd("~/.config/quickshell/settings/helper.py morning") -- a new theme every day, if you chose that
 end)
 
 -- A newly plugged in monitor gets the wallpaper too

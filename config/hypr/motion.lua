@@ -2,41 +2,55 @@
 -- Springs instead of timed curves: things have weight, and glide to a stop without bouncing.
 -- Undo: ~/.config/theme/before-motion/undo.sh
 
--- Damping is how quickly a spring calms down: lower bounces more
-hl.curve("bloom", { type = "spring", mass = 1, stiffness = 380, damping = 35 }) -- panels
-hl.curve("unfurl", { type = "spring", mass = 1, stiffness = 2000, damping = 88 }) -- apps opening
-hl.curve("glide", { type = "spring", mass = 1, stiffness = 1100, damping = 66 }) -- windows moving, and flying in
-hl.curve("cruise", { type = "spring", mass = 1, stiffness = 1000, damping = 63 }) -- workspaces
-hl.curve("leave", { type = "bezier", points = { { 0.3, 0.1 }, { 0.8, 0.7 } } }) -- closing: gathers speed and is gone
-hl.curve("soft", { type = "bezier", points = { { 0.2, 0.6 }, { 0.3, 1 } } }) -- fades
+local settings = require("settings")
+local M = {}
+local silk, gust -- how windows bend: when opening or dragged, and quicker when flying in
 
--- Apps
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 5, spring = "unfurl", style = "popin 20%" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.9, bezier = "leave", style = "popin 30%" })
-hl.animation({ leaf = "windowsMove", enabled = true, speed = 5, spring = "glide" })
-hl.animation({ leaf = "fadeIn", enabled = true, speed = 1, bezier = "soft" })
-hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.9, bezier = "leave" })
+-- Speed and bend come from the Settings app; 1 is how it was designed
+function M.tune()
+	local speed, bend = settings.get("motion.speed", 1), settings.get("motion.bend", 1)
 
--- Launcher, notifications and other panels
-hl.animation({ leaf = "layersIn", enabled = true, speed = 4, spring = "bloom", style = "popin 88%" })
-hl.animation({ leaf = "layersOut", enabled = true, speed = 1.8, bezier = "leave", style = "popin 92%" })
-hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 1.8, bezier = "soft" })
-hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.8, bezier = "leave" })
+	-- Damping is how quickly a spring calms down: lower bounces more
+	local function spring(name, stiffness, damping)
+		hl.curve(name, { type = "spring", mass = 1, stiffness = stiffness * speed * speed, damping = damping * speed })
+	end
+	spring("bloom", 380, 35) -- panels
+	spring("unfurl", 2000, 88) -- apps opening
+	spring("glide", 1100, 66) -- windows moving, and flying in
+	spring("cruise", 1000, 63) -- workspaces
+	hl.curve("leave", { type = "bezier", points = { { 0.3, 0.1 }, { 0.8, 0.7 } } }) -- closing: gathers speed and is gone
+	hl.curve("soft", { type = "bezier", points = { { 0.2, 0.6 }, { 0.3, 1 } } }) -- fades
 
--- Workspaces: one drifts away and melts, the wallpaper shows for a moment, the next glides in
-hl.animation({ leaf = "workspaces", enabled = true, speed = 5, spring = "cruise", style = "slidefade 35%" })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 5, spring = "bloom", style = "slidefadevert 60%" })
+	-- Apps
+	hl.animation({ leaf = "windowsIn", enabled = true, speed = 5, spring = "unfurl", style = "popin 20%" })
+	hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.9 / speed, bezier = "leave", style = "popin 30%" })
+	hl.animation({ leaf = "windowsMove", enabled = true, speed = 5, spring = "glide" })
+	hl.animation({ leaf = "fadeIn", enabled = true, speed = 1 / speed, bezier = "soft" })
+	hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.9 / speed, bezier = "leave" })
 
--- Windows bend like silk when they open, move or change size. intensity: how far they bend;
--- lower stiffness: softer cloth; lower damping: more ripples
-local silk = { enabled = true, intensity = 0.6, stiffness = 900, damping = 50, mesh = 32 } -- opening, dragging
-local gust = { enabled = true, intensity = 0.95, stiffness = 620, damping = 42, mesh = 32 } -- workspaces flying in: quicker
-hl.config({
-	decoration = {
-		wobble = silk,
-		glow = { enabled = false, color = "rgba(ffffff00)", color_inactive = "rgba(ffffff00)" }, -- see FLARE
-	},
-})
+	-- Launcher, notifications and other panels
+	hl.animation({ leaf = "layersIn", enabled = true, speed = 4, spring = "bloom", style = "popin 88%" })
+	hl.animation({ leaf = "layersOut", enabled = true, speed = 1.8 / speed, bezier = "leave", style = "popin 92%" })
+	hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 1.8 / speed, bezier = "soft" })
+	hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.8 / speed, bezier = "leave" })
+
+	-- Workspaces: one drifts away and melts, the wallpaper shows for a moment, the next glides in
+	hl.animation({ leaf = "workspaces", enabled = true, speed = 5, spring = "cruise", style = "slidefade 35%" })
+	hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 5, spring = "bloom", style = "slidefadevert 60%" })
+
+	-- Windows bend like silk when they open, move or change size. intensity: how far they bend;
+	-- lower stiffness: softer cloth (at most 1000); lower damping: more ripples
+	local function cloth(intensity, stiffness, damping)
+		return {
+			enabled = bend > 0, intensity = math.min(0.98, intensity * bend),
+			stiffness = math.min(1000, stiffness * speed * speed), damping = math.min(damping * speed, 80), mesh = 32,
+		}
+	end
+	silk, gust = cloth(0.6, 900, 50), cloth(0.95, 620, 42)
+	hl.config({ decoration = { wobble = silk } })
+end
+M.tune()
+hl.config({ decoration = { glow = { enabled = false, color = "rgba(ffffff00)", color_inactive = "rgba(ffffff00)" } } }) -- see FLARE
 
 -- Nothing below may ever break switching or opening: a mistake here only means no effect
 local function safely(effect)
@@ -64,6 +78,7 @@ local function light(strength)
 end
 
 local function flare(strength, hold)
+	if not settings.get("motion.light", true) then return end
 	flashes = flashes + 1
 	local mine = flashes
 	local function glow(settings)
@@ -111,9 +126,11 @@ hl.on("workspace.active", safely(function(workspace)
 	local before = shown[workspace.monitor.name]
 	shown[workspace.monitor.name] = workspace.id
 	if before == workspace.id or workspace.windows == 0 or workspace.has_fullscreen or not wanted() then return end
+	if not settings.get("motion.swoop", true) or not hl.get_config("animations.enabled") then return end
 
 	local side = (before and workspace.id < before) and "right" or "left"
-	local key = workspace.id .. side
+	local edge = hl.get_config("general.gaps_out").top
+	local key = workspace.id .. side .. edge
 	flights = flights + 1
 	local mine = flights
 	hl.config({ decoration = { wobble = gust } })
@@ -121,7 +138,7 @@ hl.on("workspace.active", safely(function(workspace)
 	if away[key] then
 		away[key]:set_enabled(true)
 	else
-		local gaps = { top = BELOW, right = 3, bottom = 3, left = 3 }
+		local gaps = { top = BELOW, right = edge, bottom = edge, left = edge }
 		gaps[side] = ASIDE
 		away[key] = hl.workspace_rule({ workspace = tostring(workspace.id), gaps_out = gaps })
 	end
@@ -136,3 +153,5 @@ hl.on("workspace.active", safely(function(workspace)
 	end, { timeout = 600, type = "oneshot" })
 	flare(0.8, 150)
 end))
+
+return M

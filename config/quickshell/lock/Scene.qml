@@ -10,6 +10,7 @@ Item {
     property url sharp
     property url blurred                // the same picture, already blurred
     property string userName: ""
+    property string timeFormat: "HH:mm"     // "h:mm AP" for a 12-hour clock
     property string typed: ""
     property string note: ""            // what went wrong, or empty
     property bool checking: false
@@ -80,7 +81,7 @@ Item {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.formatDateTime(clock.now, "HH:mm")
+                text: Qt.formatDateTime(clock.now, scene.timeFormat).replace(/ ?[AP]M$/i, "")
                 color: scene.ink
                 font { family: "Outfit"; pixelSize: 68; weight: Font.Light; letterSpacing: -1.5; features: { "tnum": 1 } }
             }

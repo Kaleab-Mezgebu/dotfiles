@@ -18,6 +18,14 @@ ShellRoot {
         JsonAdapter { id: theme; property var colors: null }
     }
 
+    // 12 or 24 hours, from the Settings app
+    FileView {
+        id: mine
+        path: Quickshell.env("HOME") + "/.config/hypr/settings.json"
+        blockLoading: true
+        printErrors: false
+    }
+
     // Shared by all screens
     property string typed: ""
     property string note: ""
@@ -67,6 +75,7 @@ ShellRoot {
                 sharp: "file://" + root.pictures + "sharp.jpg"
                 blurred: "file://" + root.pictures + "blurred.jpg"
                 userName: root.user.charAt(0).toUpperCase() + root.user.slice(1)
+                timeFormat: /"clock.hours": 12\b/.test(mine.text()) ? "h:mm AP" : "HH:mm"
                 typed: root.typed
                 note: root.note
                 checking: pam.active

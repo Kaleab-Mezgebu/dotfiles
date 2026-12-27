@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Change how this desktop looks and behaves
+Exec=sh -c "exec ~/.config/quickshell/settings/toggle.sh"
+Icon=preferences-system
+Categories=Settings;
+Keywords=preferences;control;theme;display;keyboard;sound;

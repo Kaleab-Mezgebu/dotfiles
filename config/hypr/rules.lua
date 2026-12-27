@@ -72,3 +72,17 @@ hl.window_rule({
 
 -- Nothing dims, locks or sleeps while something is fullscreen
 hl.window_rule({ name = "fullscreen-awake", match = { class = ".*" }, idle_inhibit = "fullscreen" })
+
+-- The Settings app: a window of its own, not a tile, so you see the desktop change around it
+hl.window_rule({
+	name = "settings-app",
+	match = { class = "^desktop-settings$" },
+	float = true,
+	center = true,
+	size = "min(monitor_w*0.94,980) min(monitor_h*0.88,680)",
+	rounding = 18,
+	rounding_power = 2,
+	border_size = 0,
+})
+-- Its small window that shows how windows open
+hl.window_rule({ name = "settings-motion", match = { class = "^desktop-settings$", title = "^Settings: motion$" }, size = "420 270", rounding = 14, border_size = 1 })

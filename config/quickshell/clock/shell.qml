@@ -13,14 +13,27 @@ ShellRoot {
     id: root
 
     // ---- Things you may want to change ----
-    readonly property int weekStart: Qt.locale().firstDayOfWeek % 7     // 0 is Sunday, 1 is Monday
-    property bool showEthiopian: false                                  // turned on below in Ethiopia's time zone
+    // The week and the Ethiopian date are in the Settings app too
+    readonly property int weekStart: (mine["clock.week"] ?? -1) >= 0 ? mine["clock.week"] : Qt.locale().firstDayOfWeek % 7      // 0 is Sunday, 1 is Monday
+    property bool inEthiopia: false                                     // found out below, from the time zone
+    readonly property bool showEthiopian: mine["clock.ethiopian"] === "on" || mine["clock.ethiopian"] !== "off" && inEthiopia
     readonly property var presets: [5, 10, 15, 25, 45, 60]              // timer buttons, in minutes
 
     Process {
         running: true
         command: ["readlink", "/etc/localtime"]
-        stdout: StdioCollector { onStreamFinished: if (text.trim().endsWith("/Addis_Ababa")) root.showEthiopian = true }
+        stdout: StdioCollector { onStreamFinished: if (text.trim().endsWith("/Addis_Ababa")) root.inEthiopia = true }
+    }
+
+    // ---- From the Settings app (Super+I) ----
+    property var mine: ({})
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/hypr/settings.json"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.mine = JSON.parse(text()) ?? {}; } catch (e) { } }
     }
 
     // ---- Theme (follows the theme switcher) ----
@@ -639,7 +652,7 @@ ShellRoot {
                     Label {
                         Layout.fillWidth: true
                         leftPadding: 8
-                        text: root.counting ? "Rings at " + new Date(root.endsAt).toLocaleTimeString(Qt.locale(), "HH:mm") : "Paused"
+                        text: root.counting ? "Rings at " + new Date(root.endsAt).toLocaleTimeString(Qt.locale(), root.mine["clock.hours"] === 12 ? "h:mm AP" : "HH:mm") : "Paused"
                         color: root.muted
                         font.pixelSize: 12
                     }
