@@ -34,9 +34,14 @@ rofi -modi "Emojis:$0" -show Emojis -theme-str 'element-icon { enabled: false; }
 	-kb-accept-alt "" -kb-custom-1 "Shift+Return,Shift+KP_Enter" \
 	-kb-remove-char-back "BackSpace,Control+h" -kb-custom-2 "Shift+BackSpace"
 [ -s "$out" ] || exit 0
-# Shift+Insert pastes everywhere, terminals too, but some apps read the copied text and others the marked text
+# Shift+Insert pastes the copied text in most apps. Terminals would paste the marked text
+# instead, and kitty can't read that after this list was open, so they get their own keys
 wl-copy <"$out"
 wl-copy --primary <"$out"
 rm -f "$out"
 sleep 0.15 # the window you were in gets the keyboard back
-hyprctl dispatch 'hl.dsp.send_shortcut({ mods = "SHIFT", key = "Insert" })' >/dev/null
+mods=SHIFT key=Insert
+case $(hyprctl activewindow -j | jq -r '.class // "" | ascii_downcase') in
+*kitty* | *alacritty* | foot* | *ghostty* | *wezterm* | *konsole* | *gnome-terminal* | *ptyxis*) mods="CTRL SHIFT" key=V ;;
+esac
+hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"$mods\", key = \"$key\" })" >/dev/null

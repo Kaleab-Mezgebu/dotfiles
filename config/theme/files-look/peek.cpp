@@ -574,8 +574,9 @@ private:
         if (!sound) {
             auto *sink = new QVideoSink(m_player);
             m_player->setVideoSink(sink);
-            connect(sink, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame &frame) {
-                if (!frame.isValid())
+            // One more picture can still be on its way after the film was left: it must not land on the next file
+            connect(sink, &QVideoSink::videoFrameChanged, this, [this, turn = m_turn](const QVideoFrame &frame) {
+                if (turn != m_turn || !m_player || !frame.isValid())
                     return;
                 m_picture = frame.toImage();
                 if (m_size.isEmpty())
@@ -583,7 +584,9 @@ private:
                 update();
             });
         }
-        connect(m_player, &QMediaPlayer::metaDataChanged, this, [this] {
+        connect(m_player, &QMediaPlayer::metaDataChanged, this, [this, turn = m_turn] {
+            if (turn != m_turn || !m_player)
+                return;
             const QMediaMetaData d = m_player->metaData();
             if (m_isSound) {
                 m_picture = d.value(QMediaMetaData::CoverArtImage).value<QImage>();

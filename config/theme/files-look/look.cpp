@@ -391,6 +391,10 @@ public:
 
     bool eventFilter(QObject *o, QEvent *e) override
     {
+        if (m_dressing && o->isWidgetType() && (e->type() == QEvent::StyleChange || e->type() == QEvent::PaletteChange || e->type() == QEvent::FontChange)) {
+            m_news.append({static_cast<QWidget *>(o), e->type()});
+            return true;
+        }
         // The first widget is being made: the app is ready, but no layout exists yet.
         if (!m_started && o->isWidgetType()) {
             m_started = true;
@@ -664,8 +668,23 @@ private:
         other.setColor(QPalette::Text, c);
         QApplication::setPalette(other);
         QApplication::setPalette(real);
-        qApp->setStyleSheet(QString());
-        qApp->setStyleSheet(m_sheet);
+        dress(QString());
+        dress(m_sheet);
+    }
+
+    // Qt tells every widget about the new look while it walks through a list of them. If one answers by
+    // deleting another, Qt trips over the hole. So the news waits until Qt is done.
+    void dress(const QString &sheet)
+    {
+        m_dressing = true;
+        qApp->setStyleSheet(sheet);
+        m_dressing = false;
+        const auto news = std::exchange(m_news, {});
+        for (const auto &[widget, type] : news)
+            if (widget) {
+                QEvent e(type);
+                QCoreApplication::sendEvent(widget, &e);
+            }
     }
 
     void recolour()
@@ -683,7 +702,7 @@ private:
         const QString sheet = build(bg, text, p.color(QPalette::Highlight), p.color(QPalette::Button));
         if (sheet != m_sheet) {
             m_sheet = sheet;
-            qApp->setStyleSheet(sheet);
+            dress(sheet);
         }
         const auto widgets = QApplication::allWidgets();
         for (QWidget *w : widgets)
@@ -784,6 +803,8 @@ QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
     }
 
     QTimer m_later;
+    bool m_dressing = false;
+    QList<std::pair<QPointer<QWidget>, QEvent::Type>> m_news;
     QString m_sheet;
     bool m_started = false;
 };
