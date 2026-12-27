@@ -153,12 +153,21 @@ public:
         setFocus();
         run(0, 1);
     }
-    ~Peek() override { *m_stop = true; }
+    ~Peek() override
+    {
+        // What is still running must not report back to a preview that is half gone
+        *m_stop = true;
+        ++m_turn;
+        silence();
+        for (QProcess *p : findChildren<QProcess *>())
+            p->disconnect(this);
+    }
 
     void leave()
     {
         if (m_closing)
             return;
+        m_gone = grab();        // what you saw is what fades away
         m_closing = true;
         clear();
         if (m_view)
@@ -299,8 +308,22 @@ protected:
         }
     }
 
+    void develop()      // only the frames that are really shown become a picture
+    {
+        if (m_film.isValid())
+            m_picture = m_film.toImage();
+        m_film = QVideoFrame();
+    }
+
     void paintEvent(QPaintEvent *) override
     {
+        if (m_closing) {
+            QPainter p(this);
+            p.setOpacity(m_t);
+            p.drawPixmap(0, 0, m_gone);
+            return;
+        }
+        develop();
         const QPalette pal = QGuiApplication::palette();
         const QColor bg = pal.color(QPalette::Window), ink = pal.color(QPalette::WindowText);
         QPainter p(this);
@@ -387,6 +410,7 @@ private:
         delete m_movie;
         m_movie = nullptr;
         m_picture = QImage();
+        m_film = QVideoFrame();
         m_size = QSizeF();
         m_wanted = QSizeF();
         m_extra.clear();
@@ -551,10 +575,15 @@ private:
             m_made = path;
         }
         m_making = true;
-        auto *make = new QProcess(this);
-        connect(make, &QProcess::finished, this, [=, this] {
-            make->deleteLater();
-            m_making = false;
+        auto *make = new QProcess(qApp);         // it finishes its work, also when the preview is closed meanwhile
+        connect(make, &QProcess::finished, make, [make] { m_making = false; make->deleteLater(); });
+        connect(make, &QProcess::errorOccurred, make, [make](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart) {
+                m_making = false;
+                make->deleteLater();
+            }
+        });
+        connect(make, &QProcess::finished, this, [this] {
             m_worn = m_items.first().localPath() == m_made && worn(m_made);
             QTimer::singleShot(120, this, [this] { update(); });
         });
@@ -578,10 +607,12 @@ private:
             connect(sink, &QVideoSink::videoFrameChanged, this, [this, turn = m_turn](const QVideoFrame &frame) {
                 if (turn != m_turn || !m_player || !frame.isValid())
                     return;
-                m_picture = frame.toImage();
-                if (m_size.isEmpty())
-                    m_size = m_picture.size();
-                update();
+                m_film = frame;
+                if (m_size.isEmpty()) {
+                    m_size = frame.size();
+                    update();
+                }
+                update(m_shownCard.toAlignedRect());
             });
         }
         connect(m_player, &QMediaPlayer::metaDataChanged, this, [this, turn = m_turn] {
@@ -600,7 +631,7 @@ private:
             }
             update();
         });
-        connect(m_player, &QMediaPlayer::positionChanged, this, [this] { update(); });
+        connect(m_player, &QMediaPlayer::positionChanged, this, [this] { update(m_shownCard.toAlignedRect()); });
         connect(m_player, &QMediaPlayer::errorOccurred, this, [this] { QTimer::singleShot(0, this, [this, turn = m_turn] { if (turn == m_turn && m_player) other(); }); });
         m_player->setSource(QUrl::fromLocalFile(path));
         m_player->play();
@@ -1157,20 +1188,22 @@ private:
     QList<QUrl> m_urls;
     QVariantAnimation m_show, m_swap;
     double m_t = 0, m_new = 1;
-    bool m_closing = false, m_seeking = false, m_making = false, m_canTheme = false;
+    bool m_closing = false, m_seeking = false, m_canTheme = false;
     bool m_isPicture = false, m_isPdf = false, m_isFolder = false, m_isFont = false, m_isSound = false;
     int m_turn = 0, m_pageNow = 1, m_pages = 1, m_wheel = 0;
     std::shared_ptr<std::atomic_bool> m_stop = std::make_shared<std::atomic_bool>(false);
-    QPixmap m_blur, m_old, m_last;
+    QPixmap m_blur, m_old, m_last, m_gone;
     QRectF m_shownCard, m_oldCard, m_frame;
     QSizeF m_size, m_wanted;
     QImage m_picture;
+    QVideoFrame m_film;
     QMovie *m_movie = nullptr;
     QMediaPlayer *m_player = nullptr;
     QAbstractScrollArea *m_page = nullptr;
     QIcon m_icon;
     QString m_extra, m_family;
     inline static QString m_made, m_before;      // kept while the window is open
+    inline static bool m_making = false;         // one theme at a time, whichever preview asked for it
     bool m_worn = false;
     QList<QColor> m_colours;
     Inside m_inside;
