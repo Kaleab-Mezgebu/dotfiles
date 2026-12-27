@@ -22,9 +22,7 @@
 }
 
 /* --- Left Modules (Individual, Fully Rounded Blocks - With Horizontal Spacing & Simple Hover) --- */
-#workspaces,
-#custom-uptime,
-#cpu {
+#workspaces {
   background-color: @bg;
   padding: 0.3rem 0.7rem;
   margin: 0px 0px; /* 5px top/bottom margin, 0px left/right (base for individual control) */
@@ -40,16 +38,6 @@
   padding: 2px 7px;
   margin-left: 5px; /* Margin from the far left edge */
   margin-right: 5px; /* Spacing after the workspaces module */
-}
-
-#custom-uptime {
-  margin-right: 5px; /* Spacing after the uptime module */
-}
-
-/* Simple Hover effects for individual left modules - BRIGHTER COLOR */
-#custom-uptime:hover,
-#cpu:hover {
-  background-color: @hover; /* Brighter highlight */
 }
 
 /* Dots; the active one stretches into a pill */
@@ -88,44 +76,10 @@
   margin-left:5px;
 }
 
-/* --- Center Module (Individual, Fully Rounded Block - With Simple Hover) --- */
-#clock {
-  background-color: @bg;
-  padding: 0.3rem 0.7rem;
-  margin: 0px 0px;
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px; /* This module is always rounded */
-  box-shadow: 0 1px 3px alpha(@accent, 0.2);
-  min-width: 0;
-  border: none;
-  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
-}
-
-/* Simple Hover effect for clock module - BRIGHTER COLOR */
-#clock:hover {
-  background-color: @hover;
-}
-
-/* Time left on the clock panel's timer; only there while one is running */
-#custom-timer {
-  background-color: @bg;
-  color: @accent;
-  padding: 0.3rem 0.7rem;
-  margin-left: 5px;
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
-  transition: background-color 0.2s ease-in-out;
-}
-#custom-timer:hover {
-  background-color: @hover;
-}
-
 /* --- Right Modules (Single, Seamless Bar ) --- */
-#bluetooth,
 #pulseaudio,
 #backlight,
 #network,
-#custom-lock,
 #battery {
   background-color: @bg;
   padding: 0.3rem 0.7rem;
@@ -136,34 +90,16 @@
   transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
 }
 
-#bluetooth:hover,
 #pulseaudio:hover,
 #backlight:hover,
 #network:hover,
-#custom-lock:hover,
 #battery:hover {
   background-color: @hover;
-}
-
-#bluetooth {
-  margin-left: 0px; 
 }
 
 #battery {
   border-bottom-right-radius: 8px;
   margin-right: 7px;
-}
-
-#custom-uptime {
-  color: @accent2;
-}
-#cpu {
-  color: @text;
-}
-
-#clock {
-  color: @accent;
-  font-weight: 500;
 }
 
 #pulseaudio {
@@ -199,20 +135,6 @@
 #network.disabled {
   color: @muted;
 }
-
-#custom-lock {
-  color: @accent2;
-}
-#bluetooth {
-  color: @muted;
-  font-size: 16px;
-}
-#bluetooth.on {
-  color: @blue;
-}
-#bluetooth.connected {
-  color: @accent;
-}
 #battery {
   color: @accent;
   border-bottom-right-radius: 8px;
@@ -227,7 +149,6 @@
 }
 
 /* --- Text font (icon-only modules keep the default) --- */
-#clock,
 #custom-music,
 #battery,
 tooltip label {
@@ -235,19 +156,9 @@ tooltip label {
   font-feature-settings: "tnum"; /* equal-width digits, so the clock doesn't wobble */
 }
 
-#clock,
 #custom-music,
 #battery {
   font-size: 9px;
-}
-
-/* Clock and timer: Outfit, like the panel they open */
-#clock,
-#custom-timer {
-  font-family: 'Outfit', 'Adwaita Sans', sans-serif;
-  font-size: 9px;
-  font-weight: 500;
-  font-feature-settings: "tnum";
 }
 
 /* --- Heavier icons, same size --- */
@@ -317,22 +228,6 @@ tooltip {
   border-image-repeat: stretch;
   padding: 0 9px; /* the shoulders */
 }
-#clock,
-#custom-timer {
-  background-color: transparent;
-  box-shadow: none;
-  color: @bg;
-  font-size: 9.5px;
-  margin: 0;
-  padding: 0 13px;
-  border-radius: 0 0 10px 10px;
-}
-#custom-timer {
-  font-weight: 700;
-  padding-left: 3px;
-}
-#clock:hover,
-#custom-timer:hover,
 #network:hover,
 #pulseaudio:hover,
 #backlight:hover,

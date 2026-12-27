@@ -90,7 +90,13 @@ if [ -z "$dry" ]; then      # a dry run also works before anything is installed
 fi
 
 # ---- Files
+# Programs keep your own choices in these, so after the first time they are yours
+yours=()
+if [ -n "$again" ]; then
+    for file in quickshell/idle/choice dolphinrc kservicemenurc btop/btop.conf; do [ ! -s ~/.config/$file ] || yours+=("$file"); done
+fi
 different() { (cd "$1" && find . \( -type f -o -type l \) -printf '%P\n' | sort | while IFS= read -r file; do
+    [[ " ${yours[*]} " != *" $file "* ]] || continue
     cmp -s "$file" "$2/$file" || echo "$3/$file"
 done); }
 changes=$(
@@ -105,7 +111,7 @@ if [ -n "$changes" ]; then
     ask "Copy them? Replaced files are kept." || stop "Stopped; no files were changed."
     backup=~/dotfiles-backup-$(date +%Y%m%d-%H%M%S)
     [ -f "$state/before" ] || echo "$backup" > "$state/before"      # only the first one has your own files
-    rsync -rlpc --backup --backup-dir="$backup/config" config/ ~/.config/
+    rsync -rlpc "${yours[@]/#/--exclude=/}" --backup --backup-dir="$backup/config" config/ ~/.config/
     rsync -rlpc --backup --backup-dir="$backup/local" local/ ~/.local/
     [ -z "$nvim" ] || rsync -rlpc --backup --backup-dir="$backup/config/nvim" extras/nvim/ ~/.config/nvim/
     if [ -d "$backup" ]; then echo "Your old files are in $backup"; fi
@@ -178,11 +184,19 @@ fi
 
 say "Done"
 [ -z "$restart" ] || echo "Restart the computer first, so the NVIDIA driver is used."
+# pacman -Syu may have replaced the Linux that is running; without its modules, new devices don't work
+if [ -z "$restart" ] && [ ! -d "/usr/lib/modules/$(uname -r)" ]; then echo "Restart the computer first: Linux itself was updated."; fi
 if [ -n "$again" ]; then
     echo "Log out and in again to use everything that is new."
 else
     echo "Log out and choose \"Hyprland (uwsm-managed)\" on the login screen."
     echo "Without a login screen, log in and run: uwsm start hyprland-uwsm.desktop"
+fi
+off=()
+for service in NetworkManager bluetooth; do systemctl is-enabled --quiet $service.service 2>/dev/null || off+=($service); done
+if [ -n "${off[*]}" ]; then
+    echo "Still switched off, so their buttons do nothing yet: ${off[*]}. To switch on: sudo systemctl enable --now ${off[*]}"
+    [[ " ${off[*]} " != *" NetworkManager "* ]] || echo "(Use only one network manager at a time: switch off iwd or systemd-networkd if you use those.)"
 fi
 if PATH=$PATH:~/.local/bin command -v claude >/dev/null && [ ! -d ~/.config/away ]; then
     echo "You have Claude Code: to use it from your phone while you are out, run ~/.local/bin/away add FOLDER"

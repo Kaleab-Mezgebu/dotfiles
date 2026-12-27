@@ -1,3 +1,11 @@
+[DetailsMode]
+IconSize=32
+PreviewSize=32
+
+[General]
+ShowStatusBar=FullWidth
+ShowZoomSlider=false
+
 [Icons]
 Theme=wallpaper-files
 
@@ -12,7 +20,10 @@ MenuBar=Disabled
 ToolButtonStyle=IconOnly
 
 [Search]
-Location=Everywhere
+Location=Here
 
 [UiSettings]
 ColorScheme=Wallpaper
+
+[Sidebar]
+CalmStart=true

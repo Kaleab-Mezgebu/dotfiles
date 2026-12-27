@@ -17,12 +17,15 @@
 | ![Launcher](screenshots/launcher.png) | ![Theme switcher](screenshots/themes.png) |
 | **Clock and calendar** | **The same desktop, another wallpaper** |
 | ![Clock and calendar](screenshots/clock.png) | ![Another theme](screenshots/other.png) |
+| **File manager** | **Look inside a photo, and make it your theme** |
+| ![File manager](screenshots/files.png) | ![A photo opened with Space](screenshots/peek.png) |
 
 ## Features
 
 - **One wallpaper, one theme.** Choosing a wallpaper builds a palette from it and recolours the bar, launcher, terminal, notifications, file manager and more, without logging out.
 - **Over 220 wallpapers, ready to use.** Each one already has its theme, sorted by colour in the theme switcher.
 - **A Settings app made for it.** `Super` + `I`: drag the gap between two windows and your real windows move with it. Everything has an undo, and holding one button shows how it was before. [More](#settings)
+- **Look inside any file.** Press `Space` in the file manager: photos open large, films play, code is coloured, and a folder shows what fills it. One more key turns the photo into your theme. [More](#files)
 - **Shortcuts you can change by clicking.** Press `Super` + `/`, click a shortcut and press the new keys. Add your own for any program, website or command.
 - **See every window at once.** `Super` + `O` or three fingers up shows all workspaces. Type to find a window, or drag it to another workspace.
 - **Notifications that take you there.** `Super` + `N` lists what you missed. Click one, even hours later, and you are in that chat, browser tab or terminal.
@@ -41,7 +44,7 @@
 | Launcher | Rofi |
 | Notifications | Quickshell, with Dunst as a spare |
 | Terminal and prompt | Kitty, Starship |
-| File manager | Dolphin |
+| File manager | Dolphin, with its own look and Peek |
 | Video | mpv |
 | Wallpaper | awww |
 | Idle handling, night light | hypridle, hyprsunset |
@@ -61,7 +64,7 @@ cd ~/dotfiles
 ./install.sh                # installs; asks before each step
 ```
 
-Then log out and choose **Hyprland (uwsm-managed)** on the login screen. Without a login screen, run `uwsm start hyprland-uwsm.desktop` from a text console.
+Then log out (or restart, if the installer says so) and choose **Hyprland (uwsm-managed)** on the login screen. Without a login screen, run `uwsm start hyprland-uwsm.desktop` from a text console.
 
 | Option | Effect |
 | --- | --- |
@@ -76,10 +79,10 @@ What the installer does:
 1. Installs the missing packages from [`packages/pacman.txt`](packages/pacman.txt) with `pacman -Syu`, which also updates the system, and the driver packages for your [graphics card](#graphics-cards). The [cursor theme](packages/aur.txt) comes from the AUR and is optional.
 2. Copies `config/` to `~/.config` and `local/` to `~/.local`. **Files it replaces are kept** in `~/dotfiles-backup-<date>`.
 3. Adds the wallpapers to `~/Pictures/Wallpapers` and makes a theme for each. This takes a minute or two.
-4. Builds two small plugins that let Dolphin and other KDE apps follow the theme.
-5. Turns on three user services: idle handling, the battery warning and password prompts.
+4. Builds a few small plugins that let Dolphin and other KDE apps follow the theme.
+5. Turns on four user services: idle handling, the battery warning, notifications and password prompts.
 
-Apart from the packages, nothing outside your home folder is touched. Running it again is safe.
+Apart from the packages, nothing outside your home folder is touched. Running it again is safe, and what you chose in the Settings app stays.
 
 **To update later,** run `~/dotfiles/install.sh --update`. It shows what is new and keeps a copy of every file it replaces. **To remove everything,** see [Going back](#going-back).
 
@@ -104,12 +107,26 @@ Press `Super` + `I`, or open *Settings* from the app launcher. Changes show at o
 
 `Ctrl` + `Z` undoes, and *This computer* lists all you changed, with a way back for each. Your choices are kept in `~/.config/hypr/settings.json`, which the installer never touches.
 
+## Files
+
+`Super` + `E` opens the file manager. It is Dolphin, so copying, undo and the trash work as you know them, with a new face and a few extras:
+
+| Do this | And |
+| --- | --- |
+| `Space` on a file | Look inside without opening it: photos, films, music, PDFs, code, notes, fonts, archives |
+| `Space` on a folder | See how big it is and what fills it |
+| Arrow keys | The next file; `Page Down` turns the pages of a PDF |
+| `T` on a photo | Make it your wallpaper and theme. The dots show the colours you will get; `T` again puts the old one back |
+| `Enter` / `Esc` | Open it / close the look inside |
+| Right-click a folder | Give it a colour. The colours belong to the theme and change with it |
+| Right-click in the sidebar | Show or hide places, such as the network and recent files |
+
 ## First steps
 
 - **Your own changes** go in `~/.config/hypr/user.lua`. The installer never touches it, and only what you choose in Settings wins over it. For example:
 
   ```lua
-  hl.bind("SUPER + F12", hl.dsp.exec_cmd("kitty htop"))
+  hl.bind("SUPER + F12", hl.dsp.exec_cmd("kitty btop"))
   hl.window_rule({ match = { class = "^steam$" }, workspace = "9" })
   ```
 - **More wallpapers** go in `~/Pictures/Wallpapers`. Press `Super` + `W` to choose one.
@@ -189,7 +206,7 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 
 Left alone, the computer shows a screensaver after 5 minutes, locks after 10, turns the screen off after 11 and sleeps after 30. Change this in Settings, under *Idle and lock*.
 
-There are 20 screensavers, all in the colours of your wallpaper. To see them live and pick one with `Enter`, run `~/.config/quickshell/idle/show.sh`.
+There are 20 screensavers, all in the colours of your wallpaper. Try them in Settings, or see them full screen and pick one with `Enter`: `~/.config/quickshell/idle/show.sh`.
 
 ## Graphics cards
 
@@ -204,7 +221,7 @@ The installer finds your card and adds what it needs:
 
 **Two cards in one laptop?** Hyprland picks one itself. If it picks the wrong one, see [Multi-GPU](https://wiki.hypr.land/Configuring/Extra/Multi-GPU/) in its wiki.
 
-**Slow computer?** Add this to `~/.config/hypr/user.lua`:
+**Slow computer?** Turn off blur, shadow and animations in Settings, or add this to `~/.config/hypr/user.lua`:
 
 ```lua
 hl.config({
@@ -269,6 +286,7 @@ The packages stay too, because other programs may need them by now. It lists the
 
 - The wallpapers were collected from around the web and belong to their makers. If one is yours and you want it credited or removed, open an issue.
 - [LazyVim](https://github.com/LazyVim/LazyVim) for the Neovim starter, under [its own licence](extras/nvim/LICENSE).
+- [Material Design Icons](https://pictogrammers.com/library/mdi/) for the symbols in the file manager, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts), the bundled font, under the [Open Font License](local/share/fonts/outfit/OFL.txt).
 
 ## Licence

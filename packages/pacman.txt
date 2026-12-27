@@ -11,6 +11,7 @@ dolphin
 dunst
 fastfetch
 ffmpeg
+ffmpegthumbs
 grim
 gtk3
 hypridle
@@ -19,11 +20,13 @@ hyprpicker
 hyprsunset
 jq
 kconfig
+kdegraphics-thumbnailers
+kio-extras
 kitty
 libnotify
 mpv
-networkmanager
 network-manager-applet
+networkmanager
 noto-fonts
 noto-fonts-emoji
 papirus-icon-theme
@@ -32,6 +35,7 @@ pipewire
 pipewire-pulse
 playerctl
 polkit-kde-agent
+poppler
 power-profiles-daemon
 python
 qt5-wayland
@@ -46,6 +50,7 @@ rsync
 slurp
 sound-theme-freedesktop
 starship
+syntax-highlighting
 tesseract
 tesseract-data-eng
 ttf-jetbrains-mono

@@ -5,7 +5,9 @@ local shortcuts = require("shortcuts")
 local settings = require("settings")
 local mainMod = "SUPER"
 local menu = "rofi -show drun"
-local browser = 'gtk-launch "$(xdg-settings get default-web-browser)"' -- the one chosen as default
+-- The one chosen as default
+local browser = [[b=$(xdg-settings get default-web-browser); if [ -n "$b" ]; then gtk-launch "$b"
+	else notify-send "There is no browser yet" "For example: sudo pacman -S firefox"; fi]]
 
 shortcuts.section("Apps and panels")
 hl.bind(mainMod .. " + RETURN", function()
@@ -21,7 +23,22 @@ hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("~/.config/quickshell/wallpapers/togg
 
 shortcuts.section("Windows")
 hl.bind(mainMod .. " + C", hl.dsp.window.close(), { description = "Close window" })
-hl.bind(mainMod .. " + Q", hl.dsp.window.float({ action = "toggle" }), { description = "Float or tile the window" })
+-- Hyprland floats a tiled window at the size of its tile, partly off the screen. The first time, make it
+-- a comfortable one in the middle; after that it comes back the way you left it.
+local floated = {}
+hl.bind(mainMod .. " + Q", function()
+	local window = hl.get_active_window()
+	if not window then return end
+	local again = window.floating or floated[window.address]
+	floated[window.address] = true
+	hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
+	local screen = window.monitor
+	if again or not screen then return end
+	local wide, high = screen.width / screen.scale, screen.height / screen.scale
+	if screen.transform % 2 == 1 then wide, high = high, wide end
+	hl.dispatch(hl.dsp.window.resize({ x = math.floor(wide * 0.62), y = math.floor(high * 0.7) }))
+	hl.dispatch(hl.dsp.window.center())
+end, { description = "Float or tile the window" })
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo(), { description = "Pseudo-tile the window" })
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"), { description = "Turn the split" }) -- dwindle only
 

@@ -39,20 +39,6 @@
     "format": ""
   },
 
-  "bluetooth": {
-    "format": "󰂲",
-    "format-on": "{icon}",
-    "format-off": "{icon}", 
-    "format-connected":"{icon}",
-    "format-icons":{
-        "on":"󰂲",
-        "off": "󰂲",
-        "connected": "󰂱",
-        },
-    "on-click": "blueman-manager",
-    "tooltip-format-connected":"{device_enumerate}"
-  },
-
   // The music: music.py draws the liquid drop and writes the text; see music.css
   "image#cover": {
     "exec": "echo $XDG_RUNTIME_DIR/bar-music.svg",
@@ -69,24 +55,6 @@
     "restart-interval": 2,
     "on-click": "playerctl -p \"$(cat $XDG_RUNTIME_DIR/bar-music.player)\" play-pause",
     "on-click-right": "playerctl -p \"$(cat $XDG_RUNTIME_DIR/bar-music.player)\" next"
-  },
-
-  "clock": {
-    "tooltip": false,
-    // Strong time, a fine divider, then the date
-    "format": "<span font_weight='700' size='8448'>{:%H:%M</span>  <span alpha='22000'>|</span>  %a %e %b}",
-    "interval": 1,
-    "on-click": "~/.config/quickshell/clock/toggle.sh"
-  },
-
-  // Written by the clock panel while a timer runs; hidden when empty
-  "custom/timer": {
-    "exec": "cat \"$XDG_RUNTIME_DIR/clock-timer\" 2>/dev/null",
-    "interval": "once",
-    "signal": 8,
-    "format": "{}",
-    "tooltip": false,
-    "on-click": "~/.config/quickshell/clock/toggle.sh"
   },
 
   "network": {
@@ -110,27 +78,6 @@
     "on-click": "~/.config/quickshell/ask/toggle.sh"
   },
 
-  "cpu": {
-    "interval": 1,
-    "format": "  {icon0}{icon1}{icon2}{icon3} {usage:>2}%",
-    "format-icons": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
-    "on-click": "ghostty -e htop"
-  },
-
-  "memory": {
-    "interval": 30,
-    "format": "  {used:0.1f}G/{total:0.1f}G",
-    "tooltip-format": "Memory"
-  },
-
-  "custom/uptime": {
-    "format": "{}",
-    "format-icon": [""], 
-    "tooltip": false,
-    "interval": 1600,
-    "exec": "$HOME/.config/waybar/scripts/uptime.sh"
-  },
-  
   "backlight": {
         "format": "{icon}",
         "format-icons": ["", "", "󰖨"],
@@ -163,10 +110,4 @@
     "format-alt": "{time}",
 },
   
-  "custom/lock": {
-  "tooltip": false,
-  "on-click": "sh -c '(sleep 0s; hyprlock)' & disown",
-  "format" : ""
-  },
-
 }

@@ -1,6 +1,5 @@
 -- How windows, panels and workspaces move.
 -- Springs instead of timed curves: things have weight, and glide to a stop without bouncing.
--- Undo: ~/.config/theme/before-motion/undo.sh
 
 local settings = require("settings")
 local M = {}

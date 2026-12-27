@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts the screensaver, unless it is already running.
+# Starts the screensaver, unless it is already running or the screen is locked.
+flock -n "${XDG_RUNTIME_DIR:-/tmp}/lock-screen.lock" true || exit 0
 ui="$HOME/.config/quickshell/idle/saver.qml"
 qs list -p "$ui" 2>/dev/null | grep -q 'Process ID' && exit 0
 exec qs -n -p "$ui" >/dev/null 2>&1

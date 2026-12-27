@@ -67,7 +67,7 @@ Singleton {
         printErrors: false
         property string wrote
         onFileChanged: reload()
-        onLoaded: if (text() !== wrote) app.chosen = app.sound(app.parse(text()))      // changed by hand
+        onLoaded: if (text() !== wrote) app.chosen = app.sound(app.mend(text()))      // changed by hand
         onSaveFailed: app.say("Couldn't save to ~/.config/hypr/settings.json")
     }
     FileView {
@@ -78,6 +78,16 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
         onLoaded: app.firsts = app.parse(text())
+    }
+    // A slip in the file must not cost you the rest of it: take every line that is fine, like settings.lua does
+    function mend(text) {
+        try { return JSON.parse(text) ?? {}; } catch (e) { }
+        let all = {};
+        for (let l of text.split("\n")) {
+            let p = l.match(/^\s*("(?:[^"\\]|\\.)*")\s*:\s*(.+?),?\s*$/);
+            if (p) try { all[JSON.parse(p[1])] = JSON.parse(p[2]); } catch (e) { }
+        }
+        return all;
     }
     function parse(text) { try { return JSON.parse(text) ?? {}; } catch (e) { return {}; } }
     Timer { id: saving; interval: 250; onTriggered: app.save() }

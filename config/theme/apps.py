@@ -339,6 +339,9 @@ def kde(c):
             out += f"{k}={rgb(c['bg' if on_accent else v])}\n"
     out += (f"\n[WM]\nactiveBackground={rgb(c['bg'])}\nactiveForeground={rgb(c['text'])}\n"
             f"inactiveBackground={rgb(c['bg'])}\ninactiveForeground={rgb(c['muted'])}\n")
+    for name in ("red", "yellow", "green", "cyan", "blue", "magenta"):      # folders you gave a colour
+        for icon in (DATA / "icons/wallpaper-files").glob(f"places/*/folder-{name}.svg"):
+            write_atomic(icon, re.sub(r'fill="#\w{6}"', f'fill="{c[name]}"', icon.read_text()))
     write_atomic(DATA / "color-schemes/Wallpaper.colors", out)   # running apps: see qt-plugin/
 
 

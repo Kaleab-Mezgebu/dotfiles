@@ -23,7 +23,12 @@ live=("${folders[@]/#/$HOME/.config/}")
 
 rsync -rlpt --delete --delete-excluded "${skip[@]}" "${live[@]}" config/
 rsync -rlpt --delete --exclude=.git ~/.config/nvim/ extras/nvim/
-sed '/^\[General\]/,/^$/d' ~/.config/dolphinrc > config/dolphinrc
+echo Strings > config/quickshell/idle/choice      # everyone starts with this one
+grep -vE '^(Version|ViewPropsTimestamp)=' ~/.config/dolphinrc > config/dolphinrc
+printf '\n[Sidebar]\nCalmStart=true\n' >> config/dolphinrc      # a new installation starts with a short sidebar
+cp ~/.config/kservicemenurc config/
+mkdir -p local/share/kxmlgui5/dolphin
+cp ~/.local/share/kxmlgui5/dolphin/dolphinui.rc local/share/kxmlgui5/dolphin/
 cp ~/.config/starship.toml config/
 # Not everyone has a separate /home
 sed -i 's|"folders": "/home"|"folders": "/"|' config/fastfetch/config.jsonc
