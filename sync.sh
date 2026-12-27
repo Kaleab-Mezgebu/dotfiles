@@ -44,11 +44,11 @@ cp ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service local/sh
 rsync -rlpt ~/.local/share/fonts/outfit local/share/fonts/
 
 # Wallpapers: at most 2560x1600, and without hidden data such as where a photo was taken
-# From games, films, anime and Windows, so not for sharing
+# From games, films, anime, Windows and picture shops, so not for sharing
 keep_private=" hollow-knight golden-ring green-travellers kirby-dive blue-watchtower purple-watchtower spiderman-yellow
     black-hole crescent-village itachi-crows kakashi-lines naruto-sage naruto-silhouette sasuke uchiha-crest galaxy-hills
     night-island breezy-valley hidden-cliffs hill-cottage meadow-nap sunbeam-glade mint-forest cedar-path
-    blue-bloom dark-bloom green-hill "
+    blue-bloom dark-bloom green-hill golden-desert red-arches yellow-umbrella "
 export wanted=" $* "
 export keep_private=$(echo " "$keep_private" ")
 shrink() {

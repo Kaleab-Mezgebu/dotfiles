@@ -6,7 +6,7 @@
 
 **Pick a wallpaper. The whole desktop wears it.**
 
-A calm Arch Linux desktop with its own panels, its own Settings app, and 222 wallpapers that are already themes.
+A calm Arch Linux desktop with its own panels, its own Settings app, and 219 wallpapers that are already themes.
 
 [Tour](#tour) · [Installation](#installation) · [Settings](#settings) · [Files](#files) · [Keybindings](#keybindings) · [Theming](#theming) · [Going back](#going-back) · [Support](#support)
 

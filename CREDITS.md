@@ -15,12 +15,10 @@ The wallpapers belong to the people who made them. These makers were found throu
 | `purple-eclipse` | [Eclipse Night](https://www.deviantart.com/bisbiswas/art/Eclipse-Night-937107830) by BisBiswas |
 | `purple-lightning` | [Through The Lightning](https://www.deviantart.com/bisbiswas/art/Through-The-Lightning-955402051) by BisBiswas |
 | `forest-river` | Mikael Gustafsson |
-| `golden-desert` | © 2019 SquareMotion / Shutterstock |
 | `green-city` | [Twelve South](https://www.twelvesouth.com) and Tyler Pate |
 | `green-porsche` | [Singer Vehicle Design](https://singervehicledesign.com) |
 | `green-ridge` | [Trey Ratcliff](https://www.flickr.com/people/stuckincustoms), Creative Commons Noncommercial |
 | `lamp-post-moon` | SLVSTR |
-| `red-arches` | © 2021 wacomka / Shutterstock |
 | `red-parasol` | [Quite Path](https://www.deviantart.com/wacalac/art/Quite-Path-807788103) by wacalac |
 | `road-trip` | [Jorge Artola](https://dribbble.com/jorgeartz), for [Cruisin'](https://chillhop.com/releases/cloudchord-g-mills-cruisin) on Chillhop Music |
 | `rolling-hills` | [Andreas Rocha](https://www.andreasrocha.com) |
@@ -28,7 +26,6 @@ The wallpapers belong to the people who made them. These makers were found throu
 | `shooting-star` | [Summer's End](https://www.deviantart.com/moewanders/art/Summer%27s-End-916020189) by MoeWanders |
 | `sunset-meadow` | [Memories We Made](https://www.deviantart.com/gydw1n/art/Memories-We-Made-854282977) by Gydw1n |
 | `swirling-sky` | [Sylvia Ritter](https://www.sylvia-ritter.com) |
-| `yellow-umbrella` | Kevin Carden / Adobe Stock |
 | `zen-garden` | Saga Alayyoubi |
 
 The makers of the other wallpapers are not known yet.
