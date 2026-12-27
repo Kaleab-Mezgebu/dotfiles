@@ -503,6 +503,7 @@ private:
         if (!fits.contains(QFileInfo(path).suffix().toLower()) || !QFile::exists(maker))
             return;
         m_canTheme = true;
+        m_worn = path == m_made && !m_before.isEmpty() && worn(path);
         const int turn = m_turn;
         QTimer::singleShot(220, this, [=, this] {       // not for every picture you only pass
             if (turn != m_turn)
@@ -522,20 +523,31 @@ private:
         });
     }
 
+    static QString wallpaper()
+    {
+        QFile f(QDir::homePath() + QStringLiteral("/.config/theme/current.json"));
+        return f.open(QFile::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("path")).toString() : QString();
+    }
+    // Is this photo, or the copy that was made of it, the wallpaper now?
+    static bool worn(const QString &photo)
+    {
+        return !photo.isEmpty() && QFileInfo(wallpaper()).completeBaseName().startsWith(QFileInfo(photo).completeBaseName());
+    }
+
     void theme()
     {
         if (!m_isPicture || !m_canTheme || m_making)
             return;
         const QString path = m_items.first().localPath();
         const QString maker = QDir::homePath() + QStringLiteral("/.config/theme/files-look/make-theme.py");
-        QFile f(QDir::homePath() + QStringLiteral("/.config/theme/current.json"));
-        const QString now = f.open(QFile::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("path")).toString() : QString();
         QString to = path;
-        if (m_made == path && !m_before.isEmpty()) {        // again: back to how it was
+        const bool trying = worn(m_made);
+        if (trying && m_made == path && !m_before.isEmpty()) {      // again: back to how it was
             to = m_before;
             m_made.clear();
         } else {
-            m_before = now;
+            if (!trying)        // the theme you had before the first photo you tried
+                m_before = wallpaper();
             m_made = path;
         }
         m_making = true;
@@ -543,6 +555,7 @@ private:
         connect(make, &QProcess::finished, this, [=, this] {
             make->deleteLater();
             m_making = false;
+            m_worn = m_items.first().localPath() == m_made && worn(m_made);
             QTimer::singleShot(120, this, [this] { update(); });
         });
         make->start(maker, {to});
@@ -696,6 +709,28 @@ private:
                 f.setFontWeight(QFont::DemiBold);
                 c.mergeCharFormat(f);
             }
+        }
+        // Pictures fit the page, or their part of a table; ones that are missing leave no mark
+        QList<QTextFragment> pictures;
+        for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+            for (auto i = b.begin(); !i.atEnd(); ++i)
+                if (i.fragment().charFormat().isImageFormat())
+                    pictures.prepend(i.fragment());     // the last one first, so places stay right
+        for (const QTextFragment &part : std::as_const(pictures)) {
+            QTextImageFormat f = part.charFormat().toImageFormat();
+            c.setPosition(part.position());
+            const int columns = c.currentTable() ? c.currentTable()->columns() : 1;
+            c.setPosition(part.position() + part.length(), QTextCursor::KeepAnchor);
+            const QUrl url = doc->baseUrl().resolved(QUrl(f.name()));
+            const QSize size = url.isLocalFile() ? QImageReader(url.toLocalFile()).size() : QSize();
+            if (!size.isValid()) {
+                c.removeSelectedText();
+                continue;
+            }
+            const double wide = qMin<double>(f.hasProperty(QTextFormat::ImageWidth) ? f.width() : size.width(), 700.0 / columns - (columns > 1 ? 20 : 0));
+            f.setWidth(wide);
+            f.setHeight(wide * size.height() / size.width());
+            c.setCharFormat(f);
         }
         const auto frames = doc->rootFrame()->childFrames();
         for (QTextFrame *frame : frames)
@@ -1081,7 +1116,7 @@ private:
         if (!m_canTheme || m_colours.isEmpty())
             return;
         // The colours your desktop would get, and the button for it
-        const bool made = m_made == item.localPath();
+        const bool made = m_worn;
         const QString say = m_making ? QStringLiteral("One moment") : made ? QStringLiteral("Put the old one back") : QStringLiteral("Make this my theme");
         p.setFont(face(13, QFont::Medium));
         const double words = p.fontMetrics().horizontalAdvance(say), dots = m_colours.size() * 13 + 8, w = 16 + dots + words + 34;
@@ -1131,7 +1166,9 @@ private:
     QMediaPlayer *m_player = nullptr;
     QAbstractScrollArea *m_page = nullptr;
     QIcon m_icon;
-    QString m_extra, m_family, m_made, m_before;
+    QString m_extra, m_family;
+    inline static QString m_made, m_before;      // kept while the window is open
+    bool m_worn = false;
     QList<QColor> m_colours;
     Inside m_inside;
     QHash<QString, QImage> m_thumbs;
