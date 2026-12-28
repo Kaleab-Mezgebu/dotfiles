@@ -19,7 +19,7 @@ FocusScope {
     function flip() { App.set(key, s.on ? (on ? s.off : s.on.includes(App.first(key)) ? App.first(key) : s.on[0]) : !on); }
 
     width: parent?.width ?? 0
-    height: Math.max(52, words.implicitHeight + 22)
+    height: Math.max(line.kind === "layout" ? 86 : 52, words.implicitHeight + 22)
     enabled: usable
     activeFocusOnTab: ["slider", "switch", "choice", "menu", "app"].includes(kind)
     Keys.onPressed: event => {
@@ -48,7 +48,7 @@ FocusScope {
         SequentialAnimation {
             id: flash
             PauseAnimation { duration: 180 }
-            NumberAnimation { target: light; property: "opacity"; to: 1; duration: 200 }
+            NumberAnimation { target: light; property: "opacity"; to: 1; duration: 240 }
             PauseAnimation { duration: 500 }
             NumberAnimation { target: light; property: "opacity"; to: 0; duration: 700; easing.type: Easing.InOutQuad }
         }
@@ -59,7 +59,7 @@ FocusScope {
     Item {
         anchors.fill: parent
         opacity: line.usable ? 1 : 0.38
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on opacity { NumberAnimation { duration: 160 } }
         Column {
             id: words
             anchors { left: parent.left; leftMargin: 18; right: side.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
@@ -77,7 +77,7 @@ FocusScope {
                     Tap { id: backTap; onClicked: App.reset(line.key) }
                 }
             }
-            Label { visible: text !== ""; width: words.width; text: line.detail; color: App.muted; font.pixelSize: 11; wrapMode: Text.Wrap; maximumLineCount: 2 }
+            Label { visible: text !== ""; width: words.width; text: line.detail; color: App.muted; font.pixelSize: 12; wrapMode: Text.Wrap; maximumLineCount: 2 }
         }
         Row {
             id: side
@@ -168,7 +168,7 @@ FocusScope {
                         }
                         Tap { id: tap; onClicked: App.set(line.key, one.modelData[0]) }
                     }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: one.modelData[1]; font.pixelSize: 11; color: one.now ? App.ink : App.muted }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: one.modelData[1]; font.pixelSize: 12; color: one.now ? App.ink : App.muted }
                 }
             }
         }

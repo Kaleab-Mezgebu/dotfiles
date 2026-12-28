@@ -244,6 +244,23 @@ def build():
     return out
 
 
+def bright(path, pos, length):
+    """The moment itself, or one soon after it when that one is black, such as between two scenes."""
+    first = max(0, min(pos, length - 2))
+    for later in (0, 4, 15, 40, 90):
+        at = first + later
+        if at > length - 2:
+            break
+        try:
+            seen = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{at:.2f}", "-i", path, "-frames:v", "1", "-vf", "scale=32:18:flags=area,format=gray",
+                                   "-f", "rawvideo", "-"], stdin=subprocess.DEVNULL, capture_output=True, timeout=10).stdout
+        except subprocess.TimeoutExpired:
+            break
+        if seen and sum(seen) / len(seen) > 26:
+            return at
+    return first
+
+
 def picture(path, pos):
     length = length_of(path)
     shot = ""
@@ -252,7 +269,7 @@ def picture(path, pos):
         f = CACHE / (hashlib.md5(f"{path}|{pos:.0f}".encode(errors="surrogateescape")).hexdigest() + ".jpg")
         if not f.exists():
             tmp = f.with_suffix(".part.jpg")
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0, min(pos, length - 2)):.2f}", "-i", path, "-frames:v", "1",
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{bright(path, pos, length):.2f}", "-i", path, "-frames:v", "1",
                             "-vf", "scale=1120:-2", "-q:v", "3", str(tmp)], stdin=subprocess.DEVNULL, timeout=20)
             if tmp.exists():
                 tmp.replace(f)

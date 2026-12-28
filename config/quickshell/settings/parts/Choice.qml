@@ -17,8 +17,8 @@ Rectangle {
         x: (target?.x ?? 0) + 3; y: 3
         width: target?.width ?? 0; height: 24; radius: 12
         color: App.accent
-        Behavior on x { NumberAnimation { duration: 260; easing { type: Easing.OutBack; overshoot: 0.7 } } }
-        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: 240; easing { type: Easing.OutBack; overshoot: 0.7 } } }
+        Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
     }
     Row {
         id: row

@@ -14,7 +14,7 @@ ShellRoot {
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
     FileView {
         path: Quickshell.env("HOME") + "/.config/theme/current.json"
@@ -91,6 +91,10 @@ ShellRoot {
         function close(): void { root.close(); }
     }
 
+    function said(w) {
+        let c = w.lastIpcObject.class ?? "", app = DesktopEntries.heuristicLookup(c)?.name || c;
+        return !app || w.title.toLowerCase().includes(app.toLowerCase()) ? w.title : app + (w.title ? "  ·  " + w.title : "");
+    }
     component Label: Text {
         color: root.textColor
         textFormat: Text.PlainText
@@ -114,7 +118,7 @@ ShellRoot {
             fillMode: Image.PreserveAspectCrop
             opacity: root.shown ? 1 : 0
             Rectangle { anchors.fill: parent; color: Qt.alpha(root.bg, 0.62) }
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
             MouseArea { anchors.fill: parent; onClicked: root.close() }
         }
 
@@ -123,8 +127,8 @@ ShellRoot {
             anchors.fill: parent
             opacity: root.shown ? 1 : 0
             scale: root.shown ? 1 : 1.04
-            Behavior on opacity { NumberAnimation { duration: 180 } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
             // ---------------- Search ----------------
             Rectangle {
@@ -225,7 +229,7 @@ ShellRoot {
                                 asynchronous: true
                                 fillMode: Image.PreserveAspectCrop
                                 opacity: status === Image.Ready ? (cell.mine.length ? 0.85 : 0.35) : 0
-                                Behavior on opacity { NumberAnimation { duration: 180 } }
+                                Behavior on opacity { NumberAnimation { duration: 160 } }
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.visit(cell.modelData) }
                         }
@@ -234,7 +238,7 @@ ShellRoot {
                             radius: card.radius + 3
                             color: "transparent"
                             border { width: 2; color: cell.goal ? root.accent : cell.here ? Qt.alpha(root.accent, 0.75) : Qt.alpha(root.textColor, 0.1) }
-                            Behavior on border.color { ColorAnimation { duration: 140 } }
+                            Behavior on border.color { ColorAnimation { duration: 160 } }
                         }
                         DropArea {
                             anchors.fill: parent
@@ -273,8 +277,8 @@ ShellRoot {
                                     z: moving ? 10 : 0
                                     opacity: moving ? 0.85 : fit ? 1 : 0.18
                                     scale: moving ? 0.92 : 1
-                                    Behavior on opacity { NumberAnimation { duration: 140 } }
-                                    Behavior on scale { NumberAnimation { duration: 140 } }
+                                    Behavior on opacity { NumberAnimation { duration: 160 } }
+                                    Behavior on scale { NumberAnimation { duration: 160 } }
                                     Drag.active: hand.drag.active
                                     Drag.hotSpot: Qt.point(hand.mouseX, hand.mouseY)
 
@@ -346,7 +350,7 @@ ShellRoot {
                 width: Math.min(implicitWidth, panel.width * 0.8)
                 text: root.words.length && !root.order.length ? "No window matches “" + input.text.trim() + "”"
                     : root.dragged ? "Drop it on a workspace"
-                    : root.current ? root.current.title : "Click a window to go there, or drag it to another workspace"
+                    : root.current ? root.said(root.current) : "Click a window to go there, or drag it to another workspace"
                 color: root.muted
             }
         }

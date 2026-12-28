@@ -86,3 +86,19 @@ hl.window_rule({
 })
 -- Its small window that shows how windows open
 hl.window_rule({ name = "settings-motion", match = { class = "^desktop-settings$", title = "^Settings: motion$" }, size = "420 270", rounding = 14, border_size = 1 })
+
+-- Small apps: start
+-- The small apps (Calculator, Clock, Weather ...): each opens in the middle, at its own size
+for name, size in pairs({
+	calculator = { 440, 690 }, clock = { 880, 610 }, weather = { 940, 620 }, notes = { 940, 640 },
+	calendar = { 1180, 680 }, photos = { 1060, 690 }, recorder = { 820, 640 }, camera = { 860, 650 },
+}) do
+	hl.window_rule({
+		name = "app-" .. name,
+		match = { class = "^desktop-" .. name .. "$" },
+		float = true, center = true,
+		size = string.format("min(monitor_w*0.94,%d) min(monitor_h*0.89,%d)", size[1], size[2]),
+		rounding = 18, rounding_power = 2, border_size = 0,
+	})
+end
+-- Small apps: end

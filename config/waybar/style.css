@@ -158,7 +158,7 @@ tooltip label {
 
 #custom-music,
 #battery {
-  font-size: 9px;
+  font-size: 10.5px;
 }
 
 /* --- Heavier icons, same size --- */
@@ -266,7 +266,7 @@ tooltip {
 #custom-time {
   color: @bg;
   font-family: 'Outfit', 'Adwaita Sans', sans-serif;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   font-feature-settings: "tnum";
 }

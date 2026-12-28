@@ -1,0 +1,9 @@
+[Unit]
+Description=Waits for the next alarm (bell.py writes the times down)
+
+[Timer]
+AccuracySec=1s
+OnCalendar=*-*-* 04:00:30
+
+[Install]
+WantedBy=timers.target

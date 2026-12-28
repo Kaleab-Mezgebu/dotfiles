@@ -12,7 +12,7 @@ Rectangle {
     function open() { App.menu = { from: drop, options: options, now: value, pick: v => drop.picked(v) }; }
     implicitWidth: Math.min(250, row.implicitWidth + 24); implicitHeight: 30; radius: 15
     color: Qt.alpha(App.ink, tap.containsMouse || App.menu?.from === drop ? 0.14 : 0.08)
-    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on color { ColorAnimation { duration: 160 } }
     Row {
         id: row
         x: 12

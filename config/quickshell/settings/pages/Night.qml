@@ -79,7 +79,7 @@ Column {
         }
         Repeater {
             model: [720, 1080, 0, 360, 719]
-            Label { required property int modelData; x: sky.at(modelData) - width / 2; y: sky.ground + 7; text: Catalog.hour(modelData === 719 ? 720 : modelData, page.half); color: App.muted; font { pixelSize: 10; features: { "tnum": 1 } } }
+            Label { required property int modelData; x: sky.at(modelData) - width / 2; y: sky.ground + 7; text: Catalog.hour(modelData === 719 ? 720 : modelData, page.half); color: App.muted; font { pixelSize: 12; features: { "tnum": 1 } } }
         }
         // Now
         Item {
@@ -87,7 +87,7 @@ Column {
             x: sky.at(m); y: sky.high(m)
             Rectangle { x: -0.5; width: 1; height: sky.ground - parent.y; color: Qt.alpha(App.strong, 0.5) }
             Rectangle { x: -5; y: -5; width: 10; height: 10; radius: 5; color: App.strong }
-            Label { x: -width / 2; y: parent.m > 480 && parent.m < 960 ? 10 : -24; visible: Math.abs(sky.at(parent.m) - sky.at(page.begin)) > 40 && Math.abs(sky.at(parent.m) - sky.at(page.end)) > 40; text: "Now"; color: App.strong; font { pixelSize: 11; weight: Font.DemiBold } }
+            Label { x: -width / 2; y: parent.m > 480 && parent.m < 960 ? 10 : -24; visible: Math.abs(sky.at(parent.m) - sky.at(page.begin)) > 40 && Math.abs(sky.at(parent.m) - sky.at(page.end)) > 40; text: "Now"; color: App.strong; font { pixelSize: 12; weight: Font.DemiBold } }
         }
         component End: Item {
             id: end
@@ -122,7 +122,7 @@ Column {
         Label {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 }
             color: App.muted
-            font.pixelSize: 11
+            font.pixelSize: 12
             text: page.off ? "Off" : page.follows ? "Sunset and sunrise in " + page.sun.place + ", worked out on this computer"
                 : page.mode === "sun" && page.sun ? (page.sun.place ? "The sun doesn't rise or set in " + page.sun.place + " today, so your own times are used" : "Your time zone doesn't say where you are, so your own times are used") : "Drag the two ends. It fades in slowly, so you never notice"
         }

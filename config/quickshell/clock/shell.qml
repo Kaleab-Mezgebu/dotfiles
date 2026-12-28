@@ -38,16 +38,17 @@ ShellRoot {
 
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textColor, 0.06))    // one step lighter than windows, so a panel stands out from them
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
     readonly property color strong: Qt.tint(textColor, Qt.alpha("white", 0.35))
     readonly property color surface: Qt.alpha(textColor, 0.06)
     readonly property color surfaceHover: Qt.alpha(textColor, 0.11)
     readonly property color hairline: Qt.alpha(textColor, 0.08)
-    Behavior on bg { ColorAnimation { duration: 300 } }
-    Behavior on textColor { ColorAnimation { duration: 300 } }
-    Behavior on accent { ColorAnimation { duration: 300 } }
+    Behavior on bg { ColorAnimation { duration: 320 } }
+    Behavior on textColor { ColorAnimation { duration: 320 } }
+    Behavior on accent { ColorAnimation { duration: 320 } }
 
     FileView {
         path: Quickshell.env("HOME") + "/.config/theme/current.json"
@@ -139,9 +140,9 @@ ShellRoot {
         onTriggered: {
             root.remaining = Math.max(0, root.endsAt - Date.now());
             if (root.remaining > 0) { root.tell(); return; }
-            let minutes = Math.round(root.total / 60000);
+            let length = Math.round(root.total / 1000);
             root.stopTimer();
-            Quickshell.execDetached(["notify-send", "-a", "Clock", "-u", "critical", "Time's up", "Your " + minutes + " minute timer has finished."]);
+            Quickshell.execDetached(["notify-send", "-a", "Clock", "-u", "critical", "Time's up", "Your " + (length < 60 ? length + " second" : length < 7200 ? Math.round(length / 60) + " minute" : Math.round(length / 360) / 10 + " hour") + " timer has finished."]);
             Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"]);
             if (!root.shown) leave.restart();
         }
@@ -149,19 +150,29 @@ ShellRoot {
 
     // What the bar shows beside the clock: minutes, then seconds in the last minute
     property string told: ""
-    Component.onCompleted: { told = "?"; tell(); }      // clears anything a crash left behind
+    Component.onCompleted: { told = "?"; let m = +Quickshell.env("CLOCK_TIMER"); if (m > 0) startTimer(m); else tell(); }      // clears anything a crash left behind
     function tell() {
-        let text = !timing ? "" : (remaining > 60000 ? Math.ceil(remaining / 60000) + " min" : D.left(remaining)) + (counting ? "" : "  paused");
+        let text = !timing ? "" : (remaining > 5970000 ? Math.floor(Math.ceil(remaining / 60000) / 60) + " h " + String(Math.ceil(remaining / 60000) % 60).padStart(2, "0") : remaining > 60000 ? Math.ceil(remaining / 60000) + " min" : D.left(remaining)) + (counting ? "" : "  paused");
+        share();
         if (text === told) return;
         told = text;
         Quickshell.execDetached(["sh", "-c", 'printf %s "$1" > "$XDG_RUNTIME_DIR/clock-timer"; pkill -RTMIN+8 -u "$(id -u)" -x waybar', "sh", text]);
+    }
+
+    // The Clock app shows this same timer as a candle
+    property string shared: ""
+    function share() {
+        let now = JSON.stringify({ endsAt: Math.round(endsAt), remaining: Math.round(counting ? 0 : remaining), total: Math.round(total) });
+        if (now === shared) return;
+        shared = now;
+        Quickshell.execDetached(["sh", "-c", 'printf %s "$1" > "$XDG_RUNTIME_DIR/clock-timer.json"', "sh", now]);
     }
 
     // ---- Opening and closing ----
     property bool shown: false
     property double clickedAway: 0
     readonly property string monitor: Hyprland.focusedMonitor?.name ?? ""
-    property bool openSoon: true        // open once the focused monitor is known
+    property bool openSoon: !Quickshell.env("CLOCK_TIMER")        // open once the focused monitor is known
     onMonitorChanged: if (openSoon && monitor) open()
     Timer { running: root.openSoon; interval: 600; onTriggered: root.open() }
 
@@ -203,7 +214,8 @@ ShellRoot {
         function close(): void { root.close(); }
         function timer(minutes: real): void { root.startTimer(minutes); }
         function pause(): void { root.pauseTimer(); }
-        function stop(): void { root.stopTimer(); }
+        function stop(): void { root.stopTimer(); if (!root.shown) leave.restart(); }
+        function add(minutes: real): void { root.addTime(minutes); }
     }
 
     HyprlandFocusGrab { windows: [panel]; active: root.shown; onCleared: { root.clickedAway = Date.now(); root.close(); } }
@@ -212,7 +224,7 @@ ShellRoot {
     component Label: Text {
         color: root.textColor
         textFormat: Text.PlainText
-        font { family: "Outfit"; pixelSize: 11 }
+        font { family: "Outfit"; pixelSize: 12 }
     }
     component Tap: MouseArea {
         anchors.fill: parent
@@ -227,8 +239,8 @@ ShellRoot {
         radius: 15
         color: ibTap.containsMouse ? root.surfaceHover : "transparent"
         scale: ibTap.pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: 110 } }
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Text {
             id: ibGlyph
             anchors.centerIn: parent
@@ -247,8 +259,8 @@ ShellRoot {
         color: filled ? (pillTap.containsMouse ? Qt.lighter(root.accent, 1.08) : root.accent)
             : pillTap.containsMouse ? root.surfaceHover : root.surface
         scale: pillTap.pressed ? 0.95 : 1
-        Behavior on scale { NumberAnimation { duration: 110 } }
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Label {
             id: pillText
             anchors.centerIn: parent
@@ -309,15 +321,15 @@ ShellRoot {
             width: 640
             height: main.height + strip.height
             radius: 24
-            color: Qt.alpha(root.bg, 0.93)      // the blur behind comes from Hyprland
-            border { width: 1; color: Qt.alpha(root.textColor, 0.13) }
+            color: Qt.alpha(root.panel, 0.94)      // the blur behind comes from Hyprland
+            border { width: 1; color: Qt.alpha(root.textColor, 0.2) }
             opacity: root.shown ? 1 : 0
             scale: root.shown ? 1 : 0.96
             transformOrigin: Item.Top
             focus: true
-            Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 170 } }
+            Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
 
             Keys.onPressed: event => {
                 event.accepted = true;
@@ -418,7 +430,7 @@ ShellRoot {
                             anchors.fill: parent
                             preferredRendererType: Shape.CurveRenderer
                             opacity: root.timing ? (root.counting ? 1 : 0.45) : 0
-                            Behavior on opacity { NumberAnimation { duration: 260 } }
+                            Behavior on opacity { NumberAnimation { duration: 240 } }
                             ShapePath {
                                 strokeWidth: 3
                                 strokeColor: root.accent
@@ -518,7 +530,7 @@ ShellRoot {
                             opacity: D.same(root.picked, root.today) && root.month.getMonth() === root.today.getMonth()
                                      && root.month.getFullYear() === root.today.getFullYear() ? 0 : 1
                             visible: opacity > 0
-                            Behavior on opacity { NumberAnimation { duration: 140 } }
+                            Behavior on opacity { NumberAnimation { duration: 160 } }
                             onClicked: root.pick(root.today)
                         }
                         IconButton { icon: root.glyph(0xf0141); onClicked: root.step(-1) }
@@ -536,7 +548,7 @@ ShellRoot {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: Qt.locale().dayName((index + root.weekStart) % 7, Locale.ShortFormat).slice(0, 2)
                                 color: root.muted
-                                font { pixelSize: 10; weight: Font.Medium }
+                                font { pixelSize: 12; weight: Font.Medium }
                             }
                         }
                     }
@@ -549,8 +561,8 @@ ShellRoot {
                         transform: Translate { x: days.shift }
                         ParallelAnimation {
                             id: slide
-                            NumberAnimation { target: days; property: "shift"; from: 26 * root.turn; to: 0; duration: 260; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: days; property: "opacity"; from: 0; to: 1; duration: 220 }
+                            NumberAnimation { target: days; property: "shift"; from: 26 * root.turn; to: 0; duration: 240; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: days; property: "opacity"; from: 0; to: 1; duration: 240 }
                         }
 
                         readonly property var list: D.grid(root.month.getFullYear(), root.month.getMonth(), root.weekStart)
@@ -576,7 +588,7 @@ ShellRoot {
                                         color: root.accent
                                     }
                                     scale: cellTap.pressed ? 0.9 : 1
-                                    Behavior on scale { NumberAnimation { duration: 110 } }
+                                    Behavior on scale { NumberAnimation { duration: 120 } }
                                     Behavior on color { ColorAnimation { duration: 120 } }
                                     Label {
                                         anchors.centerIn: parent
@@ -616,7 +628,7 @@ ShellRoot {
                     anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                     opacity: root.timing ? 0 : 1
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on opacity { NumberAnimation { duration: 160 } }
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - choices.width
@@ -643,7 +655,7 @@ ShellRoot {
                     opacity: root.timing ? 1 : 0
                     visible: opacity > 0
                     spacing: 6
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on opacity { NumberAnimation { duration: 160 } }
                     Label {
                         text: D.left(root.remaining)
                         color: root.counting ? root.strong : root.muted

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Recorder
+Comment=Record your voice
+Exec=sh -c "exec ~/.config/quickshell/apps/open.sh recorder"
+Icon=audio-recorder
+Categories=AudioVideo;Audio;Recorder;
+Keywords=sound;voice;microphone;
+StartupWMClass=desktop-recorder

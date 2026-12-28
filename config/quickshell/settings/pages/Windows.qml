@@ -23,7 +23,7 @@ Column {
         readonly property real split: Math.round(width * 0.56)
         readonly property real middle: 112
 
-        Image { id: sharp; anchors.fill: parent; source: App.wallpaper ? "file://" + App.wallpaper : ""; sourceSize.width: 1100; fillMode: Image.PreserveAspectCrop; asynchronous: true; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 300 } } }
+        Image { id: sharp; anchors.fill: parent; source: App.wallpaper ? "file://" + App.wallpaper : ""; sourceSize.width: 1100; fillMode: Image.PreserveAspectCrop; asynchronous: true; opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 320 } } }
 
         component Win: Item {
             id: win
@@ -66,13 +66,13 @@ Column {
             border { width: 1.5; color: App.bg }
             opacity: near ? 1 : 0
             scale: near ? 1 : 0.6
-            Behavior on opacity { NumberAnimation { duration: 140 } }
-            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
         }
         Handle { near: grab.what === "gap"; x: desk.split - 3; y: 160 }
         Handle { near: grab.what === "edge"; width: 34; height: 6; x: desk.split / 2 - 17; y: Math.max(1, page.edge / 2 - 3) }
         Rectangle { readonly property bool near: grab.what === "corner"; width: 13; height: 13; radius: 7; color: App.accent; border { width: 2; color: App.bg } opacity: near ? 1 : 0; scale: near ? 1 : 0.5; x: desk.split - page.gap - page.corner * 0.6 - 9 - 6; y: page.edge + page.corner * 0.6 + 9 - 6
-            Behavior on opacity { NumberAnimation { duration: 140 } } Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } } }
+            Behavior on opacity { NumberAnimation { duration: 160 } } Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } }
         MouseArea {
             id: grab
             property string what: ""
@@ -107,7 +107,7 @@ Column {
             anchors { right: parent.right; bottom: parent.bottom; margins: 12 }
             width: hint.implicitWidth + 22; height: 26; radius: 13
             color: Qt.tint(App.bg, Qt.alpha(App.ink, 0.12))
-            Label { id: hint; anchors.centerIn: parent; font { pixelSize: 11; weight: Font.Medium } text: App.compare ? "Before" : grab.what === "gap" ? page.gap * 2 + " px between windows" : grab.what === "edge" ? page.edge + " px around the edge" : grab.what === "corner" ? (page.corner ? page.corner + " px corners" : "Square corners") : "Real size. Drag a gap or a corner" }
+            Label { id: hint; anchors.centerIn: parent; font { pixelSize: 12; weight: Font.Medium } text: App.compare ? "Before" : grab.what === "gap" ? page.gap * 2 + " px between windows" : grab.what === "edge" ? page.edge + " px around the edge" : grab.what === "corner" ? (page.corner ? page.corner + " px corners" : "Square corners") : "Real size. Drag a gap or a corner" }
         }
     }
     Group { page: "windows"; name: "Space" }

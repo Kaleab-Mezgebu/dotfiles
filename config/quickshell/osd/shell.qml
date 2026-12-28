@@ -12,8 +12,9 @@ ShellRoot {
     id: root
 
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textColor, 0.06))    // one step lighter than windows, so a panel stands out from them
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
 
     FileView {
@@ -122,10 +123,10 @@ ShellRoot {
                 y: card.up ? 34 : 16      // just under the bar
                 opacity: card.up ? 1 : 0
                 radius: 23
-                color: Qt.alpha(root.bg, 0.88)
-                border { width: 1; color: Qt.alpha(root.textColor, 0.13) }
+                color: Qt.alpha(root.panel, 0.94)
+                border { width: 1; color: Qt.alpha(root.textColor, 0.2) }
                 Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                Behavior on opacity { NumberAnimation { duration: 180 } }
+                Behavior on opacity { NumberAnimation { duration: 160 } }
 
                 Text {
                     x: 14
@@ -146,7 +147,7 @@ ShellRoot {
                         width: parent.width * root.value
                         height: parent.height; radius: 3
                         color: root.dim ? root.muted : root.accent
-                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     }
                 }
                 Text {

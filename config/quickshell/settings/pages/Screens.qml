@@ -198,16 +198,16 @@ Column {
                     anchors { fill: parent; margins: 2 }
                     radius: 9
                     color: App.bg
-                    Image { anchors.fill: parent; source: App.wallpaper ? "file://" + App.wallpaper : ""; sourceSize.width: 500; fillMode: Image.PreserveAspectCrop; asynchronous: true; opacity: one.now ? 1 : 0.6; Behavior on opacity { NumberAnimation { duration: 180 } } }
+                    Image { anchors.fill: parent; source: App.wallpaper ? "file://" + App.wallpaper : ""; sourceSize.width: 500; fillMode: Image.PreserveAspectCrop; asynchronous: true; opacity: one.now ? 1 : 0.6; Behavior on opacity { NumberAnimation { duration: 160 } } }
                     Rectangle { anchors.fill: parent; color: Qt.alpha(App.bg, 0.42) }
                     Column {
                         anchors.centerIn: parent
                         spacing: 1
                         Label { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, one.width - 14); text: one.modelData.label; color: App.strong; font { pixelSize: 14; weight: Font.DemiBold } }
-                        Label { anchors.horizontalCenter: parent.horizontalCenter; visible: one.width > 110; text: one.modelData.w + " × " + one.modelData.h; font.pixelSize: 11; opacity: 0.85 }
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; visible: one.width > 110; text: one.modelData.w + " × " + one.modelData.h; font.pixelSize: 12; opacity: 0.85 }
                     }
                 }
-                Rectangle { anchors { fill: parent; margins: 1 } radius: 10; color: "transparent"; border { width: 2; color: one.now ? App.accent : Qt.alpha(App.ink, 0.25) } Behavior on border.color { ColorAnimation { duration: 180 } } }
+                Rectangle { anchors { fill: parent; margins: 1 } radius: 10; color: "transparent"; border { width: 2; color: one.now ? App.accent : Qt.alpha(App.ink, 0.25) } Behavior on border.color { ColorAnimation { duration: 160 } } }
                 MouseArea {
                     anchors.fill: parent
                     property real sx
@@ -239,7 +239,7 @@ Column {
                 Pill { required property var modelData; text: modelData.label + " is off"; icon: 0xf0379; onClicked: page.picked = modelData.id; border { width: page.now?.id === modelData.id ? 1.5 : 0; color: App.accent } }
             }
         }
-        Label { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 } visible: page.screens.filter(s => s.on).length > 1; text: "Drag them to where they stand on your desk"; color: App.muted; font.pixelSize: 11 }
+        Label { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 } visible: page.screens.filter(s => s.on).length > 1; text: "Drag them to where they stand on your desk"; color: App.muted; font.pixelSize: 12 }
         Pill { anchors { right: parent.right; bottom: parent.bottom; margins: 8 } visible: page.mine && !page.trying; quiet: true; icon: 0xf054d; text: "Put back"; onClicked: page.forget() }
     }
 
@@ -252,7 +252,7 @@ Column {
         Column {
             anchors { left: parent.left; leftMargin: 18; verticalCenter: parent.verticalCenter }
             Label { text: "Does it look right?"; font { pixelSize: 14; weight: Font.DemiBold } }
-            Label { text: "It goes back by itself in " + page.seconds + (page.seconds === 1 ? " second" : " seconds"); color: App.muted; font { pixelSize: 11; features: { "tnum": 1 } } }
+            Label { text: "It goes back by itself in " + page.seconds + (page.seconds === 1 ? " second" : " seconds"); color: App.muted; font { pixelSize: 12; features: { "tnum": 1 } } }
         }
         Row {
             anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }

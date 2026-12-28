@@ -1,6 +1,8 @@
 // Peek: press Space on a file for a look inside, without opening it. Arrow keys go to the next file.
 // Loaded by look.cpp the first time you press Space, so the file explorer starts as fast as before.
+#include "unpack.h"
 #include <KFileItem>
+#include <KIO/Global>
 #include <KIO/PreviewJob>
 #include <KSyntaxHighlighting/Definition>
 #include <KSyntaxHighlighting/Repository>
@@ -17,6 +19,7 @@
 #include <QJsonObject>
 #include <QKeyEvent>
 #include <QLocale>
+#include <QLineEdit>
 #include <QMediaMetaData>
 #include <QMediaPlayer>
 #include <QMovie>
@@ -53,14 +56,9 @@ static QColor alpha(QColor c, double a)
     c.setAlphaF(a);
     return c;
 }
-static QString bytes(qint64 n)
+static QString bytes(qint64 n)       // as in the list of files
 {
-    const char *unit[] = {"B", "KB", "MB", "GB", "TB"};
-    double v = n;
-    int i = 0;
-    for (; v >= 1000 && i < 4; ++i)
-        v /= 1000;
-    return QLocale().toString(v, 'f', i > 1 && v < 100 ? 1 : 0) + QLatin1Char(' ') + QLatin1String(unit[i]);
+    return KIO::convertSize(n);
 }
 static QString clock(qint64 ms)
 {
@@ -121,6 +119,264 @@ static Kind kindOf(const QString &suffix)
     return known.value(suffix, Other);
 }
 
+// ---- Unpacking: next to the archive, in a folder of its own unless it holds only one thing. And packing, into one zip ----
+// It is put together in a hidden folder first, so nothing half finished is ever left and nothing is overwritten.
+class Job : public QObject
+{
+    Q_OBJECT
+public:
+    enum State { Working, Locked, Failed };     // Locked: it needs a password from you
+    const bool packs;
+    State state = Working;
+    bool wrong = false;         // the password you gave
+    QString now, why;
+    QStringList all, out;
+    inline static QPointer<Job> job;     // one at a time
+
+    explicit Job(const QStringList &files, bool pack = false, bool secret = false)
+        : QObject(QCoreApplication::instance()), packs(pack), all(files), m_left(pack ? files.first(1) : files)
+    {
+        job = this;
+        connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this] { stop(); });
+        m_tick.setInterval(200);
+        connect(&m_tick, &QTimer::timeout, this, [this] { measure(); });
+        m_since.start();
+        if (secret) {       // first the password for the new zip
+            now = m_left.takeFirst();
+            state = Locked;
+            QMetaObject::invokeMethod(this, &Job::changed, Qt::QueuedConnection);
+        } else
+            next();
+    }
+    ~Job() override { stop(); }
+    qint64 age() const { return m_since.elapsed(); }
+    int percent() const { return m_percent; }
+    void password(const QString &word)
+    {
+        m_word = word;
+        begin();
+    }
+
+Q_SIGNALS:
+    void changed();
+    void finished();
+
+private:
+    void stop()
+    {
+        m_tick.stop();
+        if (m_run) {
+            m_run->disconnect(this);
+            m_run->kill();
+            if (m_run->state() != QProcess::NotRunning)
+                m_run->waitForFinished(1000);
+            m_run->deleteLater();
+            m_run = nullptr;
+        }
+        if (auto old = std::move(m_stage))       // a lot of files take a while to go
+            QThreadPool::globalInstance()->start([old] { old->remove(); });
+        m_stage.reset();
+    }
+    void next()
+    {
+        m_word.clear();
+        if (m_left.isEmpty() && !m_bad.isEmpty()) {      // the others are done
+            why = QStringLiteral("Not possible: ") + m_bad.join(QStringLiteral(", "));
+            state = Failed;
+            Q_EMIT changed();
+            return;
+        }
+        if (m_left.isEmpty()) {
+            job.clear();
+            deleteLater();
+            Q_EMIT finished();
+            return;
+        }
+        now = m_left.takeFirst();
+        begin();
+    }
+    void begin()
+    {
+        stop();
+        state = Working;
+        wrong = false;
+        m_percent = 0;
+        const QFileInfo f(now);
+        sweep(f.path());
+        m_stage = std::make_shared<QTemporaryDir>(f.path() + QStringLiteral("/.unpack-%1-XXXXXX").arg(QCoreApplication::applicationPid()));
+        if (!m_stage->isValid())
+            return fail(QStringLiteral("Can't write in this folder"));
+        const QString ends = packed().match(f.fileName()).captured(1).toLower();
+        static const QHash<QString, QString> alone = {{QStringLiteral("gz"), QStringLiteral("gzip")}, {QStringLiteral("bz2"), QStringLiteral("bzip2")}, {QStringLiteral("xz"), QStringLiteral("xz")}, {QStringLiteral("zst"), QStringLiteral("zstd")}};
+        m_run = new QProcess(this);
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C.UTF-8"));
+        m_run->setProcessEnvironment(env);
+        m_run->setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);       // so it asks us for a password, not a terminal
+        connect(m_run, &QProcess::finished, this, [this](int code, QProcess::ExitStatus how) { done(how == QProcess::NormalExit && code == 0); });
+        connect(m_run, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) fail(QStringLiteral("The program for this kind is missing")); });
+        m_said.clear();
+        connect(m_run, &QProcess::readyReadStandardError, this, [this] { m_said = (m_said + m_run->readAllStandardError()).right(4000); });
+        if (packs) {
+            QFile list(m_stage->filePath(QStringLiteral("list")));      // names can start with anything, and be many
+            if (!list.open(QFile::WriteOnly))
+                return fail(QStringLiteral("Can't write in this folder"));
+            for (const QString &file : std::as_const(all))
+                list.write(QFile::encodeName(QFileInfo(file).fileName()) + '\0');
+            list.close();
+            weigh();
+            QStringList how{QStringLiteral("--format"), QStringLiteral("zip")};
+            if (!m_word.isEmpty())
+                how << QStringLiteral("--options") << QStringLiteral("zip:encryption=aes256");
+            m_run->start(QStringLiteral("bsdtar"), how + QStringList{QStringLiteral("-C"), f.path(), QStringLiteral("-cf"), m_stage->filePath(QStringLiteral("zip")), QStringLiteral("--null"), QStringLiteral("-T"), list.fileName()});
+        } else if (alone.contains(ends)) {     // one file, only made smaller
+            m_run->setStandardOutputFile(m_stage->filePath(name()));
+            m_run->start(alone[ends], {QStringLiteral("-dc"), QStringLiteral("--"), now});
+        } else
+            m_run->start(QStringLiteral("bsdtar"), {QStringLiteral("--exclude"), QStringLiteral("__MACOSX"), QStringLiteral("-xf"), now, QStringLiteral("-C"), m_stage->path()});
+        if (!m_run)
+            return;
+        m_run->write(m_word.toUtf8() + '\n');
+        m_run->closeWriteChannel();
+        m_tick.start();
+        Q_EMIT changed();
+    }
+    static void sweep(const QString &dir)       // what a power cut left here
+    {
+        static const QRegularExpression ours(QStringLiteral("^\\.unpack-(\\d+)-\\w{6}$"));
+        for (const QString &old : QDir(dir).entryList({QStringLiteral(".unpack-*")}, QDir::Dirs | QDir::Hidden | QDir::NoSymLinks))
+            if (const auto m = ours.match(old); m.hasMatch() && !QFileInfo::exists(QStringLiteral("/proc/") + m.captured(1)))
+                QThreadPool::globalInstance()->start([path = dir + QLatin1Char('/') + old] { QDir(path).removeRecursively(); });
+    }
+    QString name() const { return QFileInfo(now).fileName().remove(packed()); }
+    QString zipName() const     // after the only thing in it, or the folder they are in
+    {
+        const QFileInfo f(now);
+        const QString only = f.isDir() || f.completeBaseName().isEmpty() ? f.fileName() : f.completeBaseName();
+        const QString folder = f.path() == QDir::homePath() ? QString() : QFileInfo(f.path()).fileName();
+        return (all.size() == 1 ? only : folder.isEmpty() ? QStringLiteral("Files") : folder) + QStringLiteral(".zip");
+    }
+    void weigh()        // how much there is to pack, counted meanwhile
+    {
+        m_total = std::make_shared<std::atomic<qint64>>(0);
+        QThreadPool::globalInstance()->start([total = m_total, files = all] {
+            qint64 sum = 0;
+            for (const QString &file : files) {
+                const QFileInfo f(file);
+                if (f.isSymLink() || !f.isDir()) {
+                    sum += f.isSymLink() ? 0 : f.size();
+                    continue;
+                }
+                for (QDirIterator in(file, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories); in.hasNext() && total.use_count() > 1;)
+                    sum += in.nextFileInfo().size();
+            }
+            *total = sum;
+        });
+    }
+    static QString unused(const QString &path)
+    {
+        QString p = path;
+        const QFileInfo f(path);
+        const bool dir = f.isDir();
+        for (int n = 2; QFileInfo::exists(p) || QFileInfo(p).isSymLink(); ++n)
+            p = f.path() + QLatin1Char('/') + (dir || f.suffix().isEmpty() ? f.fileName() + QStringLiteral(" %1").arg(n) : f.completeBaseName() + QStringLiteral(" %1.").arg(n) + f.suffix());
+        return p;
+    }
+    void done(bool fine)
+    {
+        m_tick.stop();
+        m_run->deleteLater();
+        m_run = nullptr;
+        if (packs) {
+            const QString to = unused(QFileInfo(now).path() + QLatin1Char('/') + zipName());
+            if (!fine)
+                return fail(m_said.toLower().contains("no space") ? QStringLiteral("Not enough room on this drive") : m_said.contains("Permission denied") ? QStringLiteral("You're not allowed to read some of it") : QStringLiteral("Not everything in it can be packed"));
+            if (!QFile::rename(m_stage->filePath(QStringLiteral("zip")), to))
+                return fail(QStringLiteral("Can't write in this folder"));
+            stop();
+            out << to;
+            return next();
+        }
+        if (!fine) {
+            if (m_said.contains("assphrase") || !m_word.isEmpty()) {
+                wrong = !m_word.isEmpty();
+                stop();
+                state = Locked;
+                Q_EMIT changed();
+                return;
+            }
+            const QByteArray said = m_said.toLower();
+            return fail(said.contains("no space") ? QStringLiteral("Not enough room on this drive") : said.contains("ncrypt") ? QStringLiteral("Locked in a way only Ark can open")
+                        : said.contains("contains '..'") ? QStringLiteral("Not safe: it wants to write outside its folder") : QStringLiteral("It is damaged, or not complete"));
+        }
+        const QString dir = QFileInfo(now).path();
+        const QStringList in = QDir(m_stage->path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+        if (in.isEmpty())
+            return fail(QStringLiteral("There is nothing in it"));
+        QString to = unused(dir + QLatin1Char('/') + (in.size() == 1 ? in.first() : name()));
+        if (in.size() == 1 && QFile::rename(m_stage->filePath(in.first()), to)) {
+            m_stage.reset();
+        } else {
+            to = unused(dir + QLatin1Char('/') + name());
+            QFile::setPermissions(m_stage->path(), QFile::permissions(dir));
+            if (!QFile::rename(m_stage->path(), to))
+                return fail(QStringLiteral("Can't write in this folder"));
+            m_stage->setAutoRemove(false);
+            m_stage.reset();
+        }
+        out << to;
+        next();
+    }
+    void fail(const QString &text)
+    {
+        stop();
+        if (all.size() > 1 && !packs) {
+            m_bad << QFileInfo(now).fileName();
+            QTimer::singleShot(0, this, [this] { next(); });
+            return;
+        }
+        why = text;
+        state = Failed;
+        QMetaObject::invokeMethod(this, &Job::changed, Qt::QueuedConnection);
+    }
+    void measure()      // how far it has read
+    {
+        if (!m_run)
+            return;
+        const QString proc = QStringLiteral("/proc/%1/").arg(m_run->processId());
+        if (packs) {
+            QFile io(proc + QStringLiteral("io"));
+            const qint64 total = *m_total;
+            if (total > 0 && io.open(QFile::ReadOnly))      // rchar: 123
+                m_percent = qBound(m_percent, int(io.readLine().mid(7).trimmed().toLongLong() * 100 / total), 99);
+            Q_EMIT changed();
+            return;
+        }
+        const qint64 size = QFileInfo(now).size();
+        const QString self = QFileInfo(now).canonicalFilePath();
+        for (const QString &fd : QDir(proc + QStringLiteral("fd")).entryList(QDir::Files | QDir::System))
+            if (size > 0 && QFile::symLinkTarget(proc + QStringLiteral("fd/") + fd) == self) {
+                QFile info(proc + QStringLiteral("fdinfo/") + fd);
+                if (info.open(QFile::ReadOnly))
+                    m_percent = qBound(m_percent, int(info.readLine().mid(4).trimmed().toLongLong() * 100 / size), 99);
+            }
+        Q_EMIT changed();
+    }
+
+    QStringList m_left, m_bad;
+    QString m_word;
+    QByteArray m_said;
+    QPointer<QProcess> m_run;
+    std::shared_ptr<QTemporaryDir> m_stage;
+    std::shared_ptr<std::atomic<qint64>> m_total;
+    QTimer m_tick;
+    QElapsedTimer m_since;
+    int m_percent = 0;
+};
+
+class Peek;
+extern "C" void peekOpen(QWidget *window, QWidget *view, const KFileItemList *items);
+
 class Peek : public QWidget
 {
     Q_OBJECT
@@ -167,14 +423,69 @@ public:
     {
         if (m_closing)
             return;
+        if (m_word)
+            m_word->hide();
         m_gone = grab();        // what you saw is what fades away
         m_closing = true;
+        if (auto *job = Job::job.data(); job && job->state != Job::Working)       // no longer asked for; one at work goes on
+            delete job;
         clear();
         if (m_view)
             m_view->setFocus();
         run(m_t, 0);
     }
     bool closing() const { return m_closing; }
+
+    void follow()       // the job, as it goes
+    {
+        const auto *job = Job::job.data();
+        const bool ask = job && job->state == Job::Locked && !m_closing && about(job);
+        if (ask && !m_word) {
+            m_word = new QLineEdit(this);
+            m_word->setFont(face(13.5));
+            m_word->installEventFilter(this);
+        }
+        if (ask) {
+            const QColor ink = QGuiApplication::palette().color(QPalette::WindowText), edge = job->wrong ? themed(QStringLiteral("red")) : themed(QStringLiteral("accent"));
+            m_word->setStyleSheet(QStringLiteral("QLineEdit { background: %1; color: %2; border: 1px solid %3; border-radius: 16px; padding: 0 14px; }")
+                .arg(alpha(ink, 0.08).name(QColor::HexArgb), ink.name(), edge.name()));
+            m_word->setEchoMode(job->packs ? QLineEdit::Normal : QLineEdit::Password);     // a new one you want to see, to be sure of it
+            m_word->setPlaceholderText(job->packs ? QStringLiteral("Choose a password, then Enter") : job->wrong ? QStringLiteral("Not this one, try again") : job->all.size() > 1 ? QStringLiteral("Password for ") + QFileInfo(job->now).fileName() : QStringLiteral("Password"));
+            m_word->setGeometry(wordAt(card()));
+            m_word->show();
+            m_word->setFocus();
+        } else if (m_word) {
+            const bool had = m_word->hasFocus();
+            m_word->hide();
+            if (had)
+                setFocus();
+        }
+        update();
+    }
+    double under() const { return m_isFolder && m_extra.isEmpty() ? 36 : 50; }        // the button: below the name, and what is said about it
+    QRect wordAt(const QRectF &card) const { return QRectF((width() - 280) / 2, card.bottom() + 16 + under(), 280, 32).toRect(); }
+    bool about(const Job *job) const { return !m_items.isEmpty() && job->all.contains(m_items.first().localPath()); }
+    static QStringList paths(const KFileItemList &items)
+    {
+        QStringList files;
+        for (const KFileItem &i : items)
+            files << i.localPath();
+        return files;
+    }
+    void zip()          // pack, unpack, or stop it
+    {
+        auto *job = Job::job.data();
+        if (job && about(job) && job->state == Job::Working) {
+            delete job;         // enough
+            update();
+            return;
+        }
+        if (!(m_canUnpack || m_canPack) || (job && job->state == Job::Working))
+            return;
+        delete job;
+        watch(new Job(paths(m_items), !m_canUnpack), parentWidget(), m_view, {});
+    }
+    static void watch(Job *job, QWidget *window, QWidget *view, const KFileItemList &open);
 
     void look(const KFileItemList &items)
     {
@@ -193,6 +504,11 @@ public:
         m_swap.stop();
         m_new = 1;
         begin();
+        m_canUnpack = std::all_of(items.cbegin(), items.cend(), [](const KFileItem &i) { return canUnpack(i.localPath()); });
+        m_canPack = m_isFolder && !m_canUnpack && canPack(paths(items));
+        if (auto *job = Job::job.data(); job && job->state != Job::Working && !about(job))        // you went on to something else
+            delete job;
+        follow();
         if (!m_oldCard.isEmpty() && !m_old.isNull())
             m_swap.start();
         update();
@@ -208,6 +524,23 @@ protected:
             show();
             setFocus();
             place();
+            follow();
+        }
+        if (o == m_word && e->type() == QEvent::KeyPress) {
+            const int key = static_cast<QKeyEvent *>(e)->key();
+            if (key == Qt::Key_Escape) {
+                leave();
+                return true;
+            }
+            if (key == Qt::Key_Return || key == Qt::Key_Enter) {
+                const QString word = m_word->text();
+                m_word->clear();
+                if (!word.isEmpty() && Job::job)
+                    Job::job->password(word);
+                return true;
+            }
+            if (key == Qt::Key_Up || key == Qt::Key_Down)
+                return true;
         }
         if (o == m_page && e->type() == QEvent::KeyPress && keys(static_cast<QKeyEvent *>(e)))
             return true;
@@ -246,6 +579,11 @@ protected:
             return true;
         case Qt::Key_T:
             theme();
+            return true;
+        case Qt::Key_U:
+        case Qt::Key_Z:
+            if (m_canUnpack == (e->key() == Qt::Key_U))
+                zip();
             return true;
         case Qt::Key_K:
         case Qt::Key_P:
@@ -420,7 +758,7 @@ private:
         m_inside = Inside();
         m_thumbs.clear();
         m_pageNow = m_pages = 1;
-        m_canTheme = false;
+        m_canTheme = m_canUnpack = m_canPack = false;
     }
 
     QSizeF most() const { return QSizeF(qMax(200, width() - 80), qMax(140, height() - 170)); }
@@ -1079,6 +1417,8 @@ private:
             if (in.size[k] > 0)
                 order << k;
         std::sort(order.begin(), order.end(), [&in](int a, int b) { return in.size[a] > in.size[b]; });
+        if (in.done && order.isEmpty())        // an empty bar would look as if it were still counting
+            return;
         p.setPen(Qt::NoPen);
         const QRectF bar(x, y, wide, 14);
         QPainterPath round;
@@ -1147,20 +1487,29 @@ private:
         p.setFont(face(12.5));
         p.setPen(alpha(ink, 0.6));
         p.drawText(QRectF(40, top + 24, width() - 80, 18), Qt::AlignCenter, p.fontMetrics().elidedText(about.join(QStringLiteral("  ·  ")), Qt::ElideRight, width() - 80));
-        if (!m_canTheme || m_colours.isEmpty())
+        const auto *job = Job::job && this->about(Job::job.data()) ? Job::job.data() : nullptr;
+        const bool zips = job || m_canUnpack || m_canPack;
+        if (!zips && (!m_canTheme || m_colours.isEmpty()))
             return;
-        // The colours your desktop would get, and the button for it
+        // The colours your desktop would get, and the button for it; or the one to pack or unpack
+        if (job && job->state == Job::Locked) {      // the password stands there
+            if (m_word && m_word->geometry() != wordAt(r))
+                m_word->setGeometry(wordAt(r));
+            return;
+        }
+        const bool busy = job && job->state == Job::Working;
+        const QString key = !zips ? QStringLiteral("T") : busy ? QStringLiteral("Stop") : m_canUnpack ? QStringLiteral("U") : m_canPack ? QStringLiteral("Z") : QString();
         const bool made = m_worn;
-        const QString say = m_making ? QStringLiteral("One moment") : made ? QStringLiteral("Put the old one back") : QStringLiteral("Make this my theme");
+        const QString say = zips ? (busy ? (job->packs ? QStringLiteral("Packing  %1 %") : QStringLiteral("Unpacking  %1 %")).arg(job->percent()) : job ? job->why : m_canUnpack ? QStringLiteral("Unpack") : QStringLiteral("Pack")) : m_making ? QStringLiteral("One moment") : made ? QStringLiteral("Put the old one back") : QStringLiteral("Make this my theme");
         p.setFont(face(13, QFont::Medium));
-        const double words = p.fontMetrics().horizontalAdvance(say), dots = m_colours.size() * 13 + 8, w = 16 + dots + words + 34;
-        const QRectF pill((width() - w) / 2, top + 50, w, 32);
+        const double words = p.fontMetrics().horizontalAdvance(say), dots = zips || m_colours.isEmpty() ? 0 : m_colours.size() * 13 + 8, w = 16 + dots + words + (busy ? 54 : key.isEmpty() ? 16 : 34);
+        const QRectF pill((width() - w) / 2, top + under(), w, 32);
         const bool over = pill.contains(m_mouse);
         p.setPen(alpha(ink, 0.1));
         p.setBrush(alpha(ink, over ? 0.15 : 0.08));
         p.drawRoundedRect(pill, 16, 16);
         double cx = pill.left() + 20;
-        for (const QColor &c : std::as_const(m_colours)) {
+        for (const QColor &c : zips ? QList<QColor>() : m_colours) {
             p.setPen(QPen(bg, 1.5));
             p.setBrush(c);
             p.drawEllipse(QPointF(cx, pill.center().y()), 7.5, 7.5);
@@ -1170,8 +1519,8 @@ private:
         p.drawText(QRectF(pill.left() + 16 + dots, pill.top(), words + 4, pill.height()), Qt::AlignLeft | Qt::AlignVCenter, say);
         p.setPen(alpha(ink, 0.4));
         p.setFont(face(12));
-        p.drawText(pill.adjusted(0, 0, -14, 0), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("T"));
-        m_pills << Pill{pill, [this] { theme(); }};
+        p.drawText(pill.adjusted(0, 0, -14, 0), Qt::AlignRight | Qt::AlignVCenter, key);
+        m_pills << Pill{pill, [this, zips] { zips ? zip() : theme(); }};
     }
 
     void forward(int key)
@@ -1188,7 +1537,7 @@ private:
     QList<QUrl> m_urls;
     QVariantAnimation m_show, m_swap;
     double m_t = 0, m_new = 1;
-    bool m_closing = false, m_seeking = false, m_canTheme = false;
+    bool m_closing = false, m_seeking = false, m_canTheme = false, m_canUnpack = false, m_canPack = false;
     bool m_isPicture = false, m_isPdf = false, m_isFolder = false, m_isFont = false, m_isSound = false;
     int m_turn = 0, m_pageNow = 1, m_pages = 1, m_wheel = 0;
     std::shared_ptr<std::atomic_bool> m_stop = std::make_shared<std::atomic_bool>(false);
@@ -1205,6 +1554,7 @@ private:
     inline static QString m_made, m_before;      // kept while the window is open
     inline static bool m_making = false;         // one theme at a time, whichever preview asked for it
     bool m_worn = false;
+    QPointer<QLineEdit> m_word;
     QList<QColor> m_colours;
     Inside m_inside;
     QHash<QString, QImage> m_thumbs;
@@ -1213,16 +1563,60 @@ private:
 };
 
 static QPointer<Peek> current;
+static KFileItemList lately;        // what is chosen now
+
+// Shows how it goes, and chooses what came out. open: asked for in the menu, so only looked at when it takes longer or needs you
+void Peek::watch(Job *job, QWidget *window, QWidget *view, const KFileItemList &open)
+{
+    const QPointer<QWidget> w(window), v(view);
+    const auto mine = std::make_shared<QPointer<Peek>>();
+    const QUrl dir = QUrl::fromLocalFile(QFileInfo(job->all.first()).path());
+    QObject::connect(job, &Job::changed, job, [=] {
+        if (!open.isEmpty() && w && v && !current && !*mine && (job->state != Job::Working || job->age() > 700)) {
+            peekOpen(w, v, &open);
+            *mine = current;
+        }
+        if (current)
+            current->follow();
+    });
+    QObject::connect(job, &Job::finished, job, [=] {
+        QStringList out;
+        for (const QString &path : std::as_const(job->out))
+            out << QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+        const bool still = !lately.isEmpty() && job->all.contains(lately.first().localPath());      // or you are busy with something else
+        if (*mine)
+            (*mine)->leave();
+        else if (current)
+            current->follow();
+        bool here = false;
+        if (w && still && QMetaObject::invokeMethod(w, "isUrlOpen", Q_RETURN_ARG(bool, here), Q_ARG(QString, dir.toString(QUrl::FullyEncoded))) && here)
+            QMetaObject::invokeMethod(w, "openFiles", Q_ARG(QStringList, out), Q_ARG(bool, false));
+        if (current && !current->closing())
+            current->setFocus();
+    });
+}
 
 extern "C" Q_DECL_EXPORT void peekOpen(QWidget *window, QWidget *view, const KFileItemList *items)
 {
     if (current && !current->closing())
         return;
+    lately = *items;
     current = new Peek(window, view);
     current->look(*items);
 }
+static void fromMenu(QWidget *window, QWidget *view, const KFileItemList *items, bool pack, bool secret)
+{
+    if (Job::job)
+        return;
+    lately = *items;
+    Peek::watch(new Job(Peek::paths(*items), pack, secret), window, view, *items);
+}
+extern "C" Q_DECL_EXPORT void peekUnpack(QWidget *window, QWidget *view, const KFileItemList *items) { fromMenu(window, view, items, false, false); }
+extern "C" Q_DECL_EXPORT void peekPack(QWidget *window, QWidget *view, const KFileItemList *items) { fromMenu(window, view, items, true, false); }
+extern "C" Q_DECL_EXPORT void peekPackLocked(QWidget *window, QWidget *view, const KFileItemList *items) { fromMenu(window, view, items, true, true); }
 extern "C" Q_DECL_EXPORT void peekLook(const KFileItemList *items)
 {
+    lately = *items;
     if (current && !items->isEmpty())
         current->look(*items);
 }

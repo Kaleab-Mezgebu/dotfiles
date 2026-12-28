@@ -155,6 +155,7 @@ def mark(inside, colour="Background"):
 
 
 MARKS = {
+    "emblem-song": mark(glyph("music", "Background", 1, 14, 5, 5), "Accent"),
     "emblem-added": mark('<circle class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="1.6" cx="12" cy="12" r="8.6"/>'),      # choose
     "emblem-remove emblem-checked emblem-success": mark(glyph("check", "Background", 1, 15, 4.5, 4.5), "Accent"),      # chosen
     "emblem-symbolic-link": mark(glyph("link_variant", "Text", 0.85, 15, 4.5, 4.5)),

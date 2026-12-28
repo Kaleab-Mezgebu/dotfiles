@@ -41,7 +41,7 @@ hl.layer_rule({
 
 hl.layer_rule({
 	name = "soft-panels",
-	match = { namespace = "^(wifi-panel|wallpaper-picker|osd|shortcuts|notifications|notifications-panel)$" },
+	match = { namespace = "^(wifi-panel|wallpaper-picker|osd|shortcuts|notifications|notifications-panel|panel-shade|clipboard|emojis|log-out)$" },
 	no_anim = true, -- they have their own animations
 	blur = true,
 	ignore_alpha = 0.5, -- blur the panel, not its shadow
@@ -70,7 +70,7 @@ hl.layer_rule({
 })
 
 -- Movies: where you stopped
-hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("~/.config/quickshell/movies/toggle.sh"), { description = "Movies" })
+hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("~/.config/quickshell/movies/toggle.sh"), { description = "Films" })
 hl.on("hyprland.start", function()
 	hl.exec_cmd("~/.config/quickshell/movies/toggle.sh load") -- ready in the background, so it opens at once
 end)
@@ -81,6 +81,9 @@ hl.layer_rule({
 	blur = true,
 	ignore_alpha = 0.5, -- blur the panel, not its shadow
 })
+
+-- App launcher: its shadow is in the theme; the screen behind gets a little darker
+hl.layer_rule({ name = "launcher", match = { namespace = "^rofi$" }, dim_around = true })
 
 -- Choosing a part of the screen: gone at once, or its veil would still be in the screenshot
 hl.layer_rule({ name = "selection", match = { namespace = "^selection$" }, no_anim = true })

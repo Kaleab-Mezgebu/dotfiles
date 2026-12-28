@@ -14,8 +14,9 @@ Singleton {
 
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(ink, 0.06))    // one step lighter than windows
     property color ink: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(ink, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
     property color accent2: theme.colors?.accent2 ?? "#babbf1"
     property color red: theme.colors?.red ?? "#e78284"
@@ -32,11 +33,11 @@ Singleton {
     property int looked: 0              // goes up with every new theme, so pictures with the same name load again
     property bool settled: false        // open in the right colours at once; only later changes fade
     Timer { interval: 300; running: true; onTriggered: app.settled = true }
-    Behavior on bg { enabled: app.settled; ColorAnimation { duration: 400 } }
-    Behavior on ink { enabled: app.settled; ColorAnimation { duration: 400 } }
-    Behavior on muted { enabled: app.settled; ColorAnimation { duration: 400 } }
-    Behavior on accent { enabled: app.settled; ColorAnimation { duration: 400 } }
-    Behavior on accent2 { enabled: app.settled; ColorAnimation { duration: 400 } }
+    Behavior on bg { enabled: app.settled; ColorAnimation { duration: 320 } }
+    Behavior on ink { enabled: app.settled; ColorAnimation { duration: 320 } }
+    Behavior on muted { enabled: app.settled; ColorAnimation { duration: 320 } }
+    Behavior on accent { enabled: app.settled; ColorAnimation { duration: 320 } }
+    Behavior on accent2 { enabled: app.settled; ColorAnimation { duration: 320 } }
     FileView {
         path: app.home + "/.config/theme/current.json"
         blockLoading: true

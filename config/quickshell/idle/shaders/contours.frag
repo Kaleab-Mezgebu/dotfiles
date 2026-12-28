@@ -8,6 +8,7 @@ void main() {
     float h = land(p) * 13., w = fwidth(h) + 1e-4;
     float f = abs(fract(h - .5) - .5) / w;
     float line = 1. - smoothstep(.45, 1.25, f);
+    line *= smoothstep(.03, .13, length((p - vec2(0., -.428)) * vec2(.6, 1.)));     // no line runs through the time
     float level = floor(h + .5);
     float strong = step(abs(mod(level, 4.)), .5);               // every fourth line is stronger
     float at = 1. + 4. * sin(time * .10);                       // one height glows, and the glow wanders

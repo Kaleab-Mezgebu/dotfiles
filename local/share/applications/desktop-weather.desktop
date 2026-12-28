@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Weather
+Comment=The sky outside, and the week ahead
+Exec=sh -c "exec ~/.config/quickshell/apps/open.sh weather"
+Icon=org.gnome.Weather
+Categories=Utility;
+Keywords=forecast;rain;temperature;sun;snow;
+StartupWMClass=desktop-weather

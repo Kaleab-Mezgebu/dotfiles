@@ -44,7 +44,7 @@ Item {
         color: App.accent
         border { width: 3; color: Qt.tint(App.bg, Qt.alpha(App.ink, 0.05)) }
         Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
-        Behavior on x { enabled: !area.pressed; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: !area.pressed; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
     }
     MouseArea {
         id: area

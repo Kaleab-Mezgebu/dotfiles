@@ -18,7 +18,7 @@ Scope {
         "liquid-gold", "golden-ring", "red-saturn", "road-trip", "rally-car", "neon-drive", "neon-desert", "synthwave-road", "jellyfish",
         "lotus-dive", "forest-piano", "turtle-house", "yellow-umbrella", "grass-blades", "golden-grass", "dark-leaves", "dewy-leaves", "pink-ascent",
         "black-water", "city-dusk-girl", "pink-peaks", "teal-peaks", "lowpoly-moon", "howling-wolf", "lamp-post-moon", "red-arches", "galaxy-hills"]
-    function pretty(name) { let t = name.replace(/[-_]/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); }
+    function pretty(name) { return name.replace(/[-_]+/g, " ").replace(/(^| )[a-z]/g, l => l.toUpperCase()); }
     FileView {
         path: Quickshell.env("HOME") + "/.config/theme/current.json"
         watchChanges: true

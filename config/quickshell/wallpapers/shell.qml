@@ -12,8 +12,9 @@ ShellRoot {
     readonly property string script: home + "/.config/theme/theme.py"
 
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textColor, 0.06))    // one step lighter than windows, so a panel stands out from them
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
 
     property var library: []
@@ -33,7 +34,7 @@ ShellRoot {
         rest = at;
     }
 
-    function nice(name) { return name.replace(/[-_]+/g, " "); }
+    function nice(name) { return name.replace(/[-_]+/g, " ").trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" "); }
     function close() { shown = false; quitTimer.start(); }
     function apply(item) {
         if (!item || quitTimer.running) return;
@@ -86,6 +87,7 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+        Rectangle { anchors.fill: parent; color: "black"; opacity: root.shown ? 0.32 : 0; Behavior on opacity { NumberAnimation { duration: 160 } } }
         MouseArea { anchors.fill: parent; onClicked: root.close() }
 
         RectangularShadow {
@@ -99,15 +101,16 @@ ShellRoot {
         }
         Rectangle {
             id: card
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round(parent.height * 0.1)
             width: 4 * grid.cellWidth + 28
-            height: Math.min(parent.height - 90, 590)
+            height: Math.min(Math.round(parent.height * 0.82), 590)
             radius: 22
-            color: Qt.alpha(root.bg, 0.9)
-            border { width: 1; color: Qt.alpha(root.textColor, 0.13) }
+            color: Qt.alpha(root.panel, 0.94)
+            border { width: 1; color: Qt.alpha(root.textColor, 0.2) }
             opacity: root.shown ? 1 : 0
             scale: root.shown ? 1 : 0.96
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
             Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
             MouseArea { anchors.fill: parent }          // a click here doesn't close it
 
@@ -201,7 +204,7 @@ ShellRoot {
                         color: "transparent"
                         border { width: 2; color: root.accent }
                         opacity: tile.chosen ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 140 } }
+                        Behavior on opacity { NumberAnimation { duration: 160 } }
                     }
                     ClippingRectangle {
                         anchors { fill: parent; margins: 6 }
@@ -215,8 +218,8 @@ ShellRoot {
                             asynchronous: true
                             opacity: status === Image.Ready ? 1 : 0
                             scale: tile.chosen ? 1.06 : 1
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
-                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: 240 } }
+                            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                         }
                         Rectangle {             // name, on the chosen one only
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }

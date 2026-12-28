@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Comment=Write something down
+Exec=sh -c "exec ~/.config/quickshell/apps/open.sh notes"
+Icon=accessories-notes
+Categories=Utility;TextEditor;
+Keywords=write;list;todo;text;
+StartupWMClass=desktop-notes
+Actions=new;
+
+[Desktop Action new]
+Name=New note
+Exec=sh -c "exec ~/.config/quickshell/apps/open.sh notes new"

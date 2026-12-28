@@ -1,0 +1,7 @@
+[Unit]
+Description=Rings an alarm or a calendar reminder
+
+[Service]
+Type=oneshot
+TimeoutStartSec=20min
+ExecStart=/usr/bin/python3 %h/.config/quickshell/apps/clock/bell.py ring

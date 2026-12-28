@@ -95,6 +95,9 @@ yours=()
 if [ -n "$again" ]; then
     for file in quickshell/idle/choice dolphinrc kservicemenurc btop/btop.conf; do [ ! -s ~/.config/$file ] || yours+=("$file"); done
 fi
+# The theme writes its colour into this one, so another colour alone is no change
+plain() { sed -E 's/38;2;[0-9]+;[0-9]+;[0-9]+/colour/g' "$1" 2>/dev/null || true; }
+if [ "$(plain config/fastfetch/config.jsonc)" = "$(plain ~/.config/fastfetch/config.jsonc)" ]; then yours+=(fastfetch/config.jsonc); fi
 different() { (cd "$1" && find . \( -type f -o -type l \) -printf '%P\n' | sort | while IFS= read -r file; do
     [[ " ${yours[*]} " != *" $file "* ]] || continue
     cmp -s "$file" "$2/$file" || echo "$3/$file"
@@ -145,11 +148,12 @@ if [ ! -f ~/.config/theme/current.json ]; then
     done
     if theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null); then
         mkdir -p "$before"; echo "gsettings set org.gnome.desktop.interface gtk-theme $theme" > "$before/gtk-theme.txt"
+        if font=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null); then echo "gsettings set org.gnome.desktop.interface font-name $font" >> "$before/gtk-theme.txt"; fi
     fi
     if [ -d "$before" ]; then echo "The colour settings of other apps are also in $before"; fi
 fi
 current=$(jq -r .path ~/.config/theme/current.json 2>/dev/null || true)
-[ -f "$current" ] || current=$wallpapers/green-porsche.jpg
+if [ ! -f "$current" ]; then current=$wallpapers/green-porsche.jpg; cp -n wallpapers/green-porsche.jpg "$wallpapers/" 2>/dev/null || true; fi
 python3 ~/.config/theme/theme.py apply "$current" || echo "Some apps could not be coloured; see above. The rest works."
 for made in waybar/colors.css rofi/colors.rasi kitty/theme.conf hypr/theme-colors.lua; do
     [ -s ~/.config/$made ] || stop "~/.config/$made was not made, so the desktop would not start properly. Please report this with the messages above."
@@ -166,6 +170,18 @@ python3 ~/.config/theme/files-look/folders.py
 
 # ---- The window for opening and saving files: folders first, and your usual folders at the side
 gsettings set org.gtk.Settings.FileChooser sort-directories-first true 2>/dev/null || true
+# The same letters in GNOME apps and that window, unless you have chosen a font yourself
+case $(gsettings get org.gnome.desktop.interface font-name 2>/dev/null) in
+    *Adwaita\ Sans* | *Cantarell*) gsettings set org.gnome.desktop.interface font-name 'Outfit 11' ;;
+esac
+# Folders open in the file manager; without a choice they would open in the terminal
+case $(xdg-mime query default inode/directory 2>/dev/null) in
+    "" | kitty-open.desktop) xdg-mime default org.kde.dolphin.desktop inode/directory || true ;;
+esac
+# Pictures open in Photos, unless you have chosen an app for them yourself
+for kind in jpeg png webp gif bmp avif heic heif jxl tiff svg+xml; do
+    grep -qs "^image/$kind=" ~/.config/mimeapps.list || xdg-mime default desktop-photos.desktop "image/$kind" || true
+done
 if [ ! -e ~/.config/gtk-3.0/bookmarks ] && [ ! -e ~/.config/user-dirs.dirs ]; then
     mkdir -p ~/.config/gtk-3.0
     for folder in Downloads Documents Pictures Videos; do
@@ -176,10 +192,10 @@ fi
 # ---- Services
 if systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload
-    systemctl --user enable hypridle.service battery-warning.service notifications.service
+    systemctl --user enable hypridle.service battery-warning.service notifications.service screen-time.service desktop-bell.timer
     systemctl --user add-wants graphical-session.target plasma-polkit-agent.service
 else
-    echo "Later, once logged in, run: systemctl --user enable hypridle.service battery-warning.service notifications.service"
+    echo "Later, once logged in, run: systemctl --user enable hypridle.service battery-warning.service notifications.service screen-time.service desktop-bell.timer"
 fi
 
 say "Done"

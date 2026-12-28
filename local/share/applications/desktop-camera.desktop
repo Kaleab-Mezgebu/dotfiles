@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Camera
+Comment=Photos, strips of four and films
+Exec=sh -c "exec ~/.config/quickshell/apps/open.sh camera"
+Icon=camera-photo
+Categories=AudioVideo;Video;
+Keywords=photo;selfie;webcam;film;
+StartupWMClass=desktop-camera

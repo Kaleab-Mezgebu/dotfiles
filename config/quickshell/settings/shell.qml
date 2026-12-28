@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import QtQuick
 import "catalog.js" as Catalog
 import "parts"
+import "time"
 
 // Settings. Super+I, or "Settings" in the app launcher (see toggle.sh).
 // App.qml holds the values, catalog.js lists every setting, pages/ has what is special on each page.
@@ -51,7 +52,7 @@ ShellRoot {
             id: stage
             anchors.fill: parent
             radius: 18
-            color: Qt.alpha(App.bg, App.value("decoration.blur.enabled") ? 0.93 : 0.985)           // the blur behind comes from Hyprland
+            color: Qt.alpha(App.panel, App.value("decoration.blur.enabled") ? 0.95 : 0.985)           // the blur behind comes from Hyprland
             border { width: 1; color: Qt.alpha(App.ink, 0.13) }
             focus: true
             readonly property var hits: Catalog.search(input.text)
@@ -89,7 +90,7 @@ ShellRoot {
                     x: 14; y: 16; width: parent.width - 28; height: 34; radius: 17
                     color: Qt.alpha(App.ink, input.activeFocus ? 0.1 : 0.06)
                     border { width: 1; color: input.activeFocus ? Qt.alpha(App.accent, 0.6) : "transparent" }
-                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on color { ColorAnimation { duration: 160 } }
                     Glyph { x: 12; code: 0xf0349; color: App.muted; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
                     TextInput {
                         id: input
@@ -125,7 +126,7 @@ ShellRoot {
                         width: parent.width; height: pages.tall - 2; radius: 10
                         y: Catalog.pages.findIndex(p => p.id === App.page) * pages.tall
                         color: Qt.alpha(App.accent, 0.16)
-                        Behavior on y { enabled: App.settled; NumberAnimation { duration: 300; easing { type: Easing.OutBack; overshoot: 0.6 } } }
+                        Behavior on y { enabled: App.settled; NumberAnimation { duration: 320; easing { type: Easing.OutBack; overshoot: 0.6 } } }
                     }
                     Column {
                         width: parent.width
@@ -181,7 +182,7 @@ ShellRoot {
                             x: 41; width: parent.width - 51
                             anchors.verticalCenter: parent.verticalCenter
                             Label { width: parent.width; text: hit.modelData.title; font.weight: Font.Medium }
-                            Label { width: parent.width; visible: text !== ""; text: hit.modelData.door ? "Opens its own panel" : hit.modelData.whole ? "" : Catalog.find(hit.modelData.page).name; color: App.muted; font.pixelSize: 11 }
+                            Label { width: parent.width; visible: text !== ""; text: hit.modelData.door ? "Opens its own panel" : hit.modelData.whole ? "" : Catalog.find(hit.modelData.page).name; color: App.muted; font.pixelSize: 12 }
                         }
                         Tap { onPositionChanged: stage.at = hit.index; onClicked: { root.pick(hit.modelData); stage.forceActiveFocus(); } }
                     }
@@ -224,7 +225,7 @@ ShellRoot {
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
                     property real pulled: 0
-                    Behavior on contentY { id: glide; enabled: false; NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                    Behavior on contentY { id: glide; enabled: false; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
                     Loader {
                         id: holder
                         x: 26 + slip; width: view.width - 52
@@ -233,8 +234,8 @@ ShellRoot {
                         onLoaded: { glide.enabled = false; view.contentY = 0; arrive.restart(); }
                         ParallelAnimation {
                             id: arrive
-                            NumberAnimation { target: holder; property: "slip"; from: 26 * window.turn; to: 0; duration: 280; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: holder; property: "opacity"; from: 0; to: 1; duration: 200 }
+                            NumberAnimation { target: holder; property: "slip"; from: 26 * window.turn; to: 0; duration: 240; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: holder; property: "opacity"; from: 0; to: 1; duration: 240 }
                         }
                     }
                     Connections {
@@ -256,7 +257,7 @@ ShellRoot {
                     anchors { right: parent.right; rightMargin: 6 }
                     y: view.y + view.visibleArea.yPosition * view.height; height: view.visibleArea.heightRatio * view.height
                     width: 4; radius: 2; color: App.ink; opacity: view.moving ? 0.3 : 0.12
-                    Behavior on opacity { NumberAnimation { duration: 250 } }
+                    Behavior on opacity { NumberAnimation { duration: 240 } }
                 }
             }
 
@@ -268,7 +269,7 @@ ShellRoot {
                 border { width: 1; color: Qt.alpha(App.ink, 0.13) }
                 opacity: App.message ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 160 } }
-                Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on anchors.bottomMargin { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 Label { id: word; anchors.centerIn: parent; font.weight: Font.Medium; property string kept; text: App.message || kept; onTextChanged: if (App.message) kept = App.message }
             }
             Menu {}

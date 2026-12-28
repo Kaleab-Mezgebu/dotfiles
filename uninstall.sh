@@ -15,11 +15,12 @@ mapfile -t files < "$state/files"
 generated=(
     .config/hypr/theme-colors.lua .config/waybar/colors.css .config/rofi/colors.rasi .config/kitty/theme.conf
     .config/dunst/dunstrc.d/90-theme.conf .config/btop/themes/wallpaper.theme
-    .config/theme/{current.json,spotify.json,wallpaper.tdesktop-theme,__pycache__} .config/quickshell/movies/__pycache__
-    .local/lib/qt6/files-{look,peek}.so .local/lib/qt6/plugins/generic/libwallpaper.so .local/share/icons/wallpaper-files
+    .config/theme/{current.json,spotify.json,wallpaper.tdesktop-theme,__pycache__} .config/quickshell/{movies,settings,theme-switcher,apps/clock,apps/photos,apps/recorder}/__pycache__
+    .local/lib/qt6/files-{look,peek}.so .local/lib/qt6/plugins/{generic/libwallpaper.so,kf6/overlayicon/songs.so} .local/share/icons/{wallpaper-files,Calm-Apps}
     .local/share/color-schemes/Wallpaper.colors .local/share/libgedit-gtksourceview-300/styles/wallpaper.xml
     .local/share/org.kde.syntax-highlighting/themes/wallpaper.theme .local/share/onlyoffice/desktopeditors/uithemes/wallpaper.json
-    .local/share/themes/Wallpaper-{1,2} .cache/theme-switcher .config/away .local/state/notifications
+    .local/share/themes/Wallpaper-{1,2} .cache/theme-switcher .config/away .local/state/{notifications,screen-time,clipboard-times}
+    .config/systemd/user/desktop-bell.timer.d .cache/{desktop-photos,desktop-recorder.json,desktop-bell.wav}
 )
 for file in ~/.config/{gtk-4.0/gtk.css,vivaldi/custom-css/theme-colors.css} ~/.config/mozilla/firefox/*/chrome/userChrome.css; do
     if grep -qs "Written by the theme switcher" "$file"; then generated+=("${file#"$HOME"/}"); fi
@@ -29,14 +30,14 @@ for file in "${files[@]}"; do [ -e ~/"$file" ] && echo "$file"; done > "$state/t
 echo "$(wc -l < "$state/there") files of this desktop go to $removed"
 if [ -d "$before" ]; then echo "$(find "$before" -type f ! -name gtk-theme.txt | wc -l) files you had before come back from $before"
 else echo "You had none of these files before, so there is nothing to put back."; fi
-echo "Kept: your own pictures, films, ~/.config/hypr/user.lua, shortcuts.conf and settings.json"
+echo "Kept: your own pictures, films, notes, recordings and plans, ~/.config/hypr/user.lua, shortcuts.conf and settings.json"
 [ "${1:-}" != --dry-run ] || exit 0
 read -rp "Go on? [y/N] " answer
 [[ $answer == [yY]* ]] || { echo "Stopped; nothing was changed."; exit 1; }
 
 # ---- Services
 if [ -x ~/.local/bin/away ] && [ -d ~/.config/away ]; then ~/.local/bin/away off || true; fi
-systemctl --user disable --now hypridle.service battery-warning.service notifications.service 2>/dev/null || true
+systemctl --user disable --now hypridle.service battery-warning.service notifications.service screen-time.service desktop-bell.timer 2>/dev/null || true
 rm -f ~/.config/systemd/user/graphical-session.target.wants/plasma-polkit-agent.service
 
 # ---- Files
@@ -52,7 +53,7 @@ for picture in wallpapers/*; do
     if cmp -s "$picture" ~/Pictures/"${picture/wallpapers/Wallpapers}"; then rm ~/Pictures/"${picture/wallpapers/Wallpapers}"; fi
 done
 # Folders that are empty now
-sed 's|/[^/]*$||' "$state/there" | sort -ru | while IFS= read -r folder; do (cd && rmdir -p --ignore-fail-on-non-empty "$folder" 2>/dev/null) || true; done
+{ cat "$state/there"; printf '%s\n' "${generated[@]}"; } | sed 's|/[^/]*$||' | sort -ru | while IFS= read -r folder; do (cd && rmdir -p --ignore-fail-on-non-empty "$folder" 2>/dev/null) || true; done
 
 if [ -d "$before" ]; then
     for part in config local; do
@@ -60,6 +61,7 @@ if [ -d "$before" ]; then
     done
     if [ -f "$before/gtk-theme.txt" ]; then bash "$before/gtk-theme.txt" 2>/dev/null || true; fi
 fi
+if [ -f ~/.config/mimeapps.list ]; then sed -i '/^image\/.*=desktop-photos\.desktop;\?$/d' ~/.config/mimeapps.list; fi
 systemctl --user daemon-reload 2>/dev/null || true
 fc-cache -f
 

@@ -12,6 +12,7 @@ dunst
 fastfetch
 ffmpeg
 ffmpegthumbs
+gnome-text-editor
 grim
 gtk3
 hypridle
@@ -29,6 +30,7 @@ network-manager-applet
 networkmanager
 noto-fonts
 noto-fonts-emoji
+papers
 papirus-icon-theme
 pavucontrol
 pipewire

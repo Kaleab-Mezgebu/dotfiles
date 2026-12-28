@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Type a sum. Pull any number and every answer follows
+Exec=sh -c "exec ~/.config/quickshell/apps/open.sh calculator"
+Icon=accessories-calculator
+Categories=Utility;Calculator;
+Keywords=sum;math;percent;convert;units;curve;
+StartupWMClass=desktop-calculator

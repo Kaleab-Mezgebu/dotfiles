@@ -2,3 +2,5 @@
 kactivitymanagerd_fileitem_linking_plugin=false
 setfoldericonitemaction=false
 tagsfileitemaction=false
+compressfileitemaction=false
+extractfileitemaction=false

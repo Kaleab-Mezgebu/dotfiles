@@ -33,7 +33,7 @@ Column {
         readonly property var where: steps.map(s => page.place(App.value(s.key)) * gap)
 
         Rectangle { x: line.inset; y: line.axis - 1; width: line.gap * (page.stops.length - 2); height: 2; radius: 1; color: Qt.alpha(App.ink, 0.15) }
-        Rectangle { x: line.inset; y: line.axis - 1; height: 2; radius: 1; color: Qt.alpha(App.accent, 0.8); width: Math.min(line.gap * (page.stops.length - 2), Math.max(...line.steps.map((s, i) => App.value(s.key) ? line.where[i] : 0))); Behavior on width { NumberAnimation { duration: 200 } } }
+        Rectangle { x: line.inset; y: line.axis - 1; height: 2; radius: 1; color: Qt.alpha(App.accent, 0.8); width: Math.min(line.gap * (page.stops.length - 2), Math.max(...line.steps.map((s, i) => App.value(s.key) ? line.where[i] : 0))); Behavior on width { NumberAnimation { duration: 240 } } }
         Repeater {
             model: page.stops
             Item {
@@ -41,10 +41,10 @@ Column {
                 required property int index
                 x: line.inset + index * line.gap; y: line.axis
                 Rectangle { x: -1.5; y: -1.5; width: 3; height: 3; radius: 2; color: Qt.alpha(App.ink, 0.4) }
-                Label { x: -width / 2; y: 70; text: parent.modelData ? (parent.modelData < 60 ? parent.modelData : parent.modelData / 60 + " h") : "Never"; color: App.muted; font { pixelSize: 10; features: { "tnum": 1 } } }
+                Label { x: -width / 2; y: 70; text: parent.modelData ? (parent.modelData < 60 ? parent.modelData : parent.modelData / 60 + " h") : "Never"; color: App.muted; font { pixelSize: 12; features: { "tnum": 1 } } }
             }
         }
-        Label { x: 18; y: 14; text: "Minutes after you last touched it"; color: App.muted; font.pixelSize: 11 }
+        Label { x: 18; y: 14; text: "Minutes after you last touched it"; color: App.muted; font.pixelSize: 12 }
         Repeater {
             model: line.steps
             Item {
@@ -58,16 +58,16 @@ Column {
                 readonly property real apart: line.where[index] - line.where[(index + 2) % 4]
                 readonly property int away: Math.abs(apart) > 104 ? 0 : apart < 0 || apart === 0 && index < 2 ? -1 : 1
                 property real aside: Math.abs(apart) < 34 ? away * (34 - Math.abs(apart)) / 2 : 0
-                Behavior on aside { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on aside { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                 x: line.inset + line.where[index]; y: line.axis
                 z: grab.pressed ? 2 : 1
-                Behavior on x { enabled: !grab.pressed; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on x { enabled: !grab.pressed; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 Rectangle { x: -0.5; y: mark.above ? -24 : 0; width: 1; height: 24; color: Qt.alpha(App.accent, 0.6) }
                 Rectangle {
                     x: -15 + mark.aside; y: mark.above ? -50 : 20; width: 30; height: 30; radius: 15
                     color: mark.minutes ? App.accent : Qt.tint(App.bg, Qt.alpha(App.ink, 0.25))
                     scale: grab.pressed ? 1.2 : mark.warm ? 1.08 : 1
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
                     Behavior on color { ColorAnimation { duration: 160 } }
                     Glyph { anchors.centerIn: parent; code: mark.modelData.icon; color: App.bg; font.pixelSize: 15 }
                 }

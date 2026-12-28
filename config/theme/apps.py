@@ -13,6 +13,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
+import calm_icons
 import palette
 from index import CACHE, write_atomic
 
@@ -113,7 +114,9 @@ def rofi(c):
     write_atomic(CONFIG / "rofi/colors.rasi",
                  "/* Written by the theme switcher */\n* {\n"
                  + "".join(f"    {k}: {c[v]};\n" for k, v in names.items())
+                 + f'    panel: {mix(c["bg"], c["text"], .06)};\n    edge: {mix(c["bg"], c["text"], .2)};\n'
                  + f'    cover-image: url("{launcher_cover()}", both);\n}}\n')
+    calm_icons.build()
     refresh_launcher()
 
 
@@ -132,13 +135,33 @@ def refresh_launcher():
             return
 
 
+def busiest(picture, shape):
+    """Where a strip of this shape (width / height) shows the most of a picture: 0 is its left end, 1 its right."""
+    try:
+        # One row: how much there is to see in each of 100 columns
+        row = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", picture, "-frames:v", "1", "-vf",
+                              "scale=400:-2,format=gray,sobel,scale=100:1:flags=area", "-f", "rawvideo", "-"],
+                             capture_output=True, timeout=10).stdout
+        size = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", picture],
+                              capture_output=True, text=True, timeout=10).stdout.strip().split(",")
+        wide = round(100 * shape * int(size[1]) / int(size[0]))
+        if len(row) < 100 or not 0 < wide < 100:
+            return 0.5
+        # The middle wins when nothing stands out
+        best = max(range(101 - wide), key=lambda x: sum(row[x:x + wide]) * (1 - 0.15 * abs(2 * x / (100 - wide) - 1)))
+        return best / (100 - wide)
+    except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+        return 0.5
+
+
 def launcher_cover():
     """The wallpaper cropped to the picture panel in rofi/themes/launcher.rasi."""
     cover = CACHE / "launcher.png"
     tmp = cover.with_name(".launcher.png")
     thumb = json.loads((HERE / "current.json").read_text())["thumb"]
     done = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", thumb, "-frames:v", "1", "-vf",
-                           "scale=310:458:force_original_aspect_ratio=increase:flags=lanczos,crop=310:458", tmp], timeout=10)
+                           "scale=220:458:force_original_aspect_ratio=increase:flags=lanczos,"
+                           f"crop=220:458:(iw-ow)*{busiest(thumb, 220 / 458):.3f}", tmp], timeout=10)
     if done.returncode == 0:
         tmp.replace(cover)
     return cover
@@ -172,7 +195,21 @@ def kitty(c):
                  + "".join(f"{k} {c[v]}\n" for k, v in keys.items())
                  + "".join(f"color{n} {v}\n" for n, v in enumerate(ansi)))
     welcome_picture()
+    welcome_colours(c)
     signal_all("kitty", signal.SIGUSR1)
+
+
+def welcome_colours(c):
+    """The welcome text in new terminals, in the theme's own colours."""
+    path = CONFIG / "fastfetch/config.jsonc"
+    if not path.exists():
+        return
+    old = path.read_text()
+    code = lambda colour: "38;2;" + rgb(colour).replace(",", ";")
+    new = re.sub(r'"color": \{ "keys": "[^"]*", "title": "[^"]*" \}', f'"color": {{ "keys": "{code(c["accent"])}", "title": "{code(c["accent"])}" }}', old)
+    new = re.sub(r'\{#1;[\d;]*\}Welcome', f'{{#1;{code(c["accent"])}}}Welcome', new)
+    if new != old:
+        write_atomic(path, new)
 
 
 def welcome_picture():

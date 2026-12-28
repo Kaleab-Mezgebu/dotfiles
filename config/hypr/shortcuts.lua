@@ -8,6 +8,8 @@ local M = {}
 local panel = "Shortcuts" -- opens the panel itself, so it can't be turned off
 
 local changed, own = {}, {}
+-- Shortcuts that got a new name: changes made under the old one still count
+local renamed = { Movies = "Films", Wallpapers = "Quick wallpapers" }
 local file = io.open(os.getenv("HOME") .. "/.config/hypr/shortcuts.conf")
 if file then
 	for line in file:lines() do
@@ -15,6 +17,7 @@ if file then
 		for text in (line .. "\t"):gmatch("([^\t]*)\t") do
 			part[#part + 1] = text
 		end
+		if part[1] ~= "new" then part[2] = renamed[part[2]] or part[2] end
 		if part[1] == "keys" and part[3] and part[3] ~= "" then
 			changed[part[2]] = part[3]
 		elseif part[1] == "off" and part[2] and part[2] ~= panel then

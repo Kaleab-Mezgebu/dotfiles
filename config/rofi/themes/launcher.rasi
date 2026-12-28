@@ -1,5 +1,9 @@
 /* App launcher: the current wallpaper on the left, apps on the right.
    Colours and the picture come from the theme switcher (colors.rasi). */
+* {
+    panel: #1f2430; /* until the theme switcher has written these two */
+    edge: #3f4955;
+}
 @import "../colors.rasi"
 
 configuration {
@@ -10,7 +14,7 @@ configuration {
     drun-display-format: "{name}";
     window-format: "{t}";
     show-icons: true;
-    icon-theme: "Papirus-Dark";
+    icon-theme: "Calm-Apps";
     sort: true;
     sorting-method: "fzf";
     hover-select: true;
@@ -25,27 +29,31 @@ configuration {
 }
 
 window {
-    width: 780px;
-    height: 480px;
-    location: center;
-    anchor: center;
-    border: 1px;
-    border-color: @line;
-    border-radius: 16px;
-    background-color: @bg;
+    /* 40px more on every side for the shadow, which is the picture */
+    width: 860px;
+    height: 560px;
+    location: north;
+    anchor: north;
+    y-offset: calc( 17% - 40px );
+    padding: 40px;
+    background-image: url("shadow.png", both);
 }
 
 mainbox {
     orientation: horizontal;
     padding: 10px;
     spacing: 10px;
+    border: 1px;
+    border-color: @edge;
+    border-radius: 16px;
+    background-color: @panel;
     children: [ cover, side ];
 }
 
 /* --- Picture, with the mode tabs resting on it --- */
 cover {
     expand: false;
-    width: 310px;
+    width: 220px;
     border-radius: 10px;
     background-image: @cover-image;
     orientation: vertical;
@@ -90,20 +98,13 @@ inputbar {
     spacing: 10px;
     border-radius: 10px;
     background-color: @raised;
-    children: [ entry, num-filtered-rows ];
+    children: [ entry ];
 }
 
 entry {
-    placeholder: "Search";
+    placeholder: " Search"; /* the space keeps the cursor off the S */
     placeholder-color: @muted;
     cursor: text;
-    vertical-align: 0.5;
-}
-
-num-filtered-rows {
-    expand: false;
-    font: "Outfit 9";
-    text-color: @muted;
     vertical-align: 0.5;
 }
 

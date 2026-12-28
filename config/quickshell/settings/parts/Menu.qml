@@ -40,8 +40,8 @@ Item {
         color: Qt.tint(App.bg, Qt.alpha(App.ink, 0.07))
         border { width: 1; color: Qt.alpha(App.ink, 0.13) }
         opacity: menu.m ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 130 } }
-        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Down) menu.at = Math.min(menu.shown.length - 1, menu.at + 1);
             else if (event.key === Qt.Key_Up) menu.at = Math.max(0, menu.at - 1);

@@ -16,10 +16,11 @@ ShellRoot {
 
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textColor, 0.06))    // one step lighter than windows, so a panel stands out from them
     property color hover: theme.colors?.hover ?? "#292a35"
     property color line: theme.colors?.line ?? "#353748"
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
     property color accent2: theme.colors?.accent2 ?? "#babbf1"
     property color green: theme.colors?.green ?? "#a6d189"
@@ -27,9 +28,9 @@ ShellRoot {
     readonly property color surface: Qt.alpha(textColor, 0.06)
     readonly property color surfaceHover: Qt.alpha(textColor, 0.11)
     readonly property color hairline: Qt.alpha(textColor, 0.08)
-    Behavior on bg { ColorAnimation { duration: 300 } }
-    Behavior on textColor { ColorAnimation { duration: 300 } }
-    Behavior on accent { ColorAnimation { duration: 300 } }
+    Behavior on bg { ColorAnimation { duration: 320 } }
+    Behavior on textColor { ColorAnimation { duration: 320 } }
+    Behavior on accent { ColorAnimation { duration: 320 } }
 
     FileView {
         path: Quickshell.env("HOME") + "/.config/theme/current.json"
@@ -211,8 +212,8 @@ ShellRoot {
         color: rbTap.containsMouse && enabled ? (fill.a > 0 ? Qt.lighter(fill, 1.08) : root.surfaceHover) : fill
         opacity: enabled ? 1 : 0.35
         scale: rbTap.pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: 110 } }
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Glyph { id: rbGlyph; anchors.centerIn: parent }
         Tap { id: rbTap; onClicked: rb.clicked() }
     }
@@ -232,7 +233,7 @@ ShellRoot {
         color: tileTap.containsMouse ? root.surfaceHover : root.surface
         scale: tileTap.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Tap { id: tileTap; onClicked: tile.toggled() }
 
         RowLayout {
@@ -241,7 +242,7 @@ ShellRoot {
             Rectangle {
                 implicitWidth: 34; implicitHeight: 34; radius: 17
                 color: tile.on ? root.accent : Qt.alpha(root.textColor, 0.1)
-                Behavior on color { ColorAnimation { duration: 220 } }
+                Behavior on color { ColorAnimation { duration: 240 } }
                 Glyph {
                     anchors.centerIn: parent
                     text: tile.icon
@@ -253,7 +254,7 @@ ShellRoot {
                 Layout.fillWidth: true
                 spacing: 1
                 Label { text: tile.title; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                Label { text: tile.detail; font.pixelSize: 10; color: root.muted; Layout.fillWidth: true }
+                Label { text: tile.detail; font.pixelSize: 12; color: root.muted; Layout.fillWidth: true }
             }
             RoundButton {
                 visible: tile.more
@@ -292,7 +293,7 @@ ShellRoot {
                     GradientStop { position: 0; color: root.accent }
                     GradientStop { position: 1; color: Qt.lighter(root.accent, 1.12) }
                 }
-                Behavior on width { enabled: !slider.dragging; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on width { enabled: !slider.dragging; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                 Behavior on opacity { NumberAnimation { duration: 160 } }
             }
             Glyph {
@@ -301,11 +302,14 @@ ShellRoot {
                 font.pixelSize: 18
                 color: root.bg
             }
-            Label {
-                anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+            Label {       // steps inside the filled part before that would touch it
+                readonly property bool inside: fill.width > slider.width - width - 24
+                x: inside ? fill.width - width - 14 : slider.width - width - 14
+                anchors.verticalCenter: parent.verticalCenter
                 text: Math.round(slider.value * 100) + "%"
-                font { pixelSize: 11; weight: Font.DemiBold; features: { "tnum": 1 } }
-                color: fill.width > slider.width - 28 ? root.bg : root.muted
+                font { pixelSize: 12; weight: Font.DemiBold; features: { "tnum": 1 } }
+                color: inside ? root.bg : root.muted
+                Behavior on color { ColorAnimation { duration: 120 } }
             }
         }
         MouseArea {
@@ -333,13 +337,13 @@ ShellRoot {
         radius: 12
         color: pbTap.containsMouse ? Qt.alpha(tint, 0.13) : "transparent"
         scale: pbTap.pressed ? 0.95 : 1
-        Behavior on scale { NumberAnimation { duration: 110 } }
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Column {
             anchors.centerIn: parent
             spacing: 3
             Glyph { anchors.horizontalCenter: parent.horizontalCenter; text: pb.icon; color: pb.tint; font.pixelSize: 19 }
-            Label { anchors.horizontalCenter: parent.horizontalCenter; text: pb.title; font { pixelSize: 11; weight: Font.Medium } }
+            Label { anchors.horizontalCenter: parent.horizontalCenter; text: pb.title; font { pixelSize: 12; weight: Font.Medium } }
         }
         Tap { id: pbTap; onClicked: pb.clicked() }
     }
@@ -378,7 +382,7 @@ ShellRoot {
         height: 46
         radius: 12
         color: rowTap.containsMouse ? root.surfaceHover : on ? Qt.alpha(root.accent, 0.12) : "transparent"
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Tap { id: rowTap; onClicked: row.clicked() }
         RowLayout {
             anchors { fill: parent; leftMargin: 8; rightMargin: 14 }
@@ -389,7 +393,7 @@ ShellRoot {
                 Glyph { anchors.centerIn: parent; text: row.icon; color: row.on ? root.bg : root.textColor }
             }
             Label { text: row.title; Layout.fillWidth: true; font.weight: row.on ? Font.DemiBold : Font.Normal }
-            Label { text: row.detail; visible: text !== ""; font.pixelSize: 10; color: row.on ? root.accent : root.muted }
+            Label { text: row.detail; visible: text !== ""; font.pixelSize: 12; color: row.on ? root.accent : root.muted }
         }
     }
 
@@ -403,14 +407,14 @@ ShellRoot {
         visible: opacity > 0
         enabled: active
         spacing: 10
-        Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 170 } }
+        Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 160 } }
     }
 
     PanelWindow {
         id: panel
         anchors { top: true; right: true }
-        implicitWidth: 390
+        implicitWidth: 414
         implicitHeight: 690
         color: "transparent"
         mask: Region { item: card }
@@ -431,7 +435,7 @@ ShellRoot {
         Rectangle {
             id: card
             anchors { right: parent.right; rightMargin: 7 }
-            width: 346
+            width: 370
             height: pages.height + 28
             y: root.shown ? 6 : -14
             opacity: root.shown ? 1 : 0
@@ -439,14 +443,14 @@ ShellRoot {
             transformOrigin: Item.TopRight
             radius: 22
             clip: true
-            color: Qt.alpha(root.bg, 0.86)      // the blur behind comes from Hyprland
-            border { width: 1; color: Qt.alpha(root.textColor, 0.13) }
+            color: Qt.alpha(root.panel, 0.94)      // the blur behind comes from Hyprland
+            border { width: 1; color: Qt.alpha(root.textColor, 0.2) }
             focus: true
             Keys.onEscapePressed: root.ask ? root.ask = "" : root.page === "main" ? root.close() : root.page = "main"
             Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 170 } }
-            Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
             Item {
                 id: pages
@@ -468,7 +472,7 @@ ShellRoot {
                         Tile {
                             icon: root.glyph(root.wifiOn ? 0xf05a9 : 0xf05aa)
                             title: "Wi-Fi"
-                            detail: !root.wifiOn ? "Off" : root.wifiName || "Not connected"
+                            detail: !root.wifiOn ? "Off" : root.wifiName || "No network"
                             on: root.wifiOn
                             more: true
                             onToggled: root.run(["nmcli", "radio", "wifi", root.wifiOn ? "off" : "on"])
@@ -490,7 +494,7 @@ ShellRoot {
                         }
                         Tile {
                             icon: root.glyph(root.dnd ? 0xf009b : 0xf009a)
-                            title: "Alerts"
+                            title: "Notifications"
                             detail: root.dnd ? "Silent" : root.news ? root.news + " new" : "On"
                             more: true
                             on: !root.dnd
@@ -597,7 +601,7 @@ ShellRoot {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Label { text: root.player?.trackTitle || "Nothing playing"; font { pixelSize: 13; weight: Font.DemiBold } Layout.fillWidth: true }
-                                Label { text: root.player?.trackArtist || root.player?.identity || ""; font.pixelSize: 11; color: Qt.alpha(root.textColor, 0.72); Layout.fillWidth: true }
+                                Label { text: root.player?.trackArtist || root.player?.identity || ""; font.pixelSize: 12; color: Qt.alpha(root.textColor, 0.72); Layout.fillWidth: true }
                             }
                             RowLayout {
                                 spacing: 2
@@ -653,7 +657,7 @@ ShellRoot {
                                     text: root.charge + "%"
                                     font { pixelSize: 22; weight: Font.Bold; features: { "tnum": 1 } }
                                 }
-                                Label { text: root.batteryText; font.pixelSize: 11; color: root.muted; Layout.fillWidth: true; Layout.topMargin: 5 }
+                                Label { text: root.batteryText; font.pixelSize: 12; color: root.muted; Layout.fillWidth: true; Layout.topMargin: 5 }
                                 Glyph { visible: root.charging; text: root.glyph(0xf0241); color: root.green; font.pixelSize: 15 }
                                 Row {       // battery outline that fills to the charge
                                     spacing: 2
@@ -707,7 +711,7 @@ ShellRoot {
                                             anchors.centerIn: parent
                                             spacing: 5
                                             Glyph { text: root.glyph(mode.modelData.icon); font.pixelSize: 13; color: mode.ink; anchors.verticalCenter: parent.verticalCenter }
-                                            Label { text: mode.modelData.name; font { pixelSize: 11; weight: Font.DemiBold } color: mode.ink; anchors.verticalCenter: parent.verticalCenter }
+                                            Label { text: mode.modelData.name; font { pixelSize: 12; weight: Font.DemiBold } color: mode.ink; anchors.verticalCenter: parent.verticalCenter }
                                         }
                                         Tap { onClicked: PowerProfiles.profile = mode.modelData.profile }
                                     }
@@ -725,7 +729,7 @@ ShellRoot {
                             opacity: root.ask ? 0 : 1
                             visible: opacity > 0
                             enabled: !root.ask
-                            Behavior on opacity { NumberAnimation { duration: 140 } }
+                            Behavior on opacity { NumberAnimation { duration: 160 } }
                             PowerButton { icon: root.glyph(0xf033e); title: "Lock"; onClicked: root.power("lock") }
                             PowerButton { icon: root.glyph(0xf0594); title: "Sleep"; onClicked: root.power("sleep") }
                             PowerButton { icon: root.glyph(0xf0709); title: "Restart"; onClicked: root.ask = "restart" }
@@ -737,7 +741,7 @@ ShellRoot {
                             opacity: root.ask ? 1 : 0
                             visible: opacity > 0
                             enabled: root.ask !== ""
-                            Behavior on opacity { NumberAnimation { duration: 140 } }
+                            Behavior on opacity { NumberAnimation { duration: 160 } }
                             Connections { target: root; function onAskChanged() { if (root.ask) question.what = root.ask; } }
                             Label {
                                 id: question
@@ -765,12 +769,12 @@ ShellRoot {
                         Rectangle {
                             implicitWidth: 40; implicitHeight: 23; radius: 11.5
                             color: root.btOn ? root.accent : Qt.alpha(root.textColor, 0.16)
-                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on color { ColorAnimation { duration: 160 } }
                             Rectangle {
                                 x: root.btOn ? 20 : 3; y: 3
                                 width: 17; height: 17; radius: 8.5
                                 color: root.btOn ? root.bg : root.textColor
-                                Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                             }
                             Tap { onClicked: if (root.adapter) root.adapter.enabled = !root.btOn }
                         }
@@ -828,7 +832,7 @@ ShellRoot {
                         horizontalAlignment: Text.AlignHCenter
                         visible: root.btOn
                         text: "Click a device to connect or disconnect"
-                        font.pixelSize: 10
+                        font.pixelSize: 12
                         color: root.muted
                     }
                 }

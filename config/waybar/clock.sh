@@ -9,7 +9,7 @@ while :; do
     # Looked at every second with the shell alone, which costs next to nothing
     mine=; [[ -s $settings ]] && mine=$(< "$settings")
     [[ $mine == *'"clock.hours": 12'* ]] && hours='%-I:%M %p' || hours='%H:%M'
-    printf -v time "<span font_weight='700' size='7680'>%($hours)T</span>" -1
+    printf -v time "<span font_weight='700' size='8448'>%($hours)T</span>" -1
     date=; [[ $mine == *'"clock.date": false'* ]] || printf -v date '%(%a %-d %b)T' -1
     printf -v second '%(%-S)T' -1       # how far the border line has filled, see clock.css
     left=; [[ -s $timer ]] && read -r left < "$timer"

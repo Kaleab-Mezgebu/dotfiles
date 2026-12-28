@@ -41,7 +41,7 @@ Column {
                 required property var modelData
                 readonly property bool on: choose.now === modelData
                 width: choose.width; height: 44
-                Rectangle { anchors { fill: parent; margins: 4; topMargin: 1; bottomMargin: 1 } radius: 12; color: one.on ? Qt.alpha(App.accent, 0.13) : Qt.alpha(App.ink, tap.containsMouse ? 0.06 : 0); Behavior on color { ColorAnimation { duration: 140 } } }
+                Rectangle { anchors { fill: parent; margins: 4; topMargin: 1; bottomMargin: 1 } radius: 12; color: one.on ? Qt.alpha(App.accent, 0.13) : Qt.alpha(App.ink, tap.containsMouse ? 0.06 : 0); Behavior on color { ColorAnimation { duration: 160 } } }
                 Glyph { x: 18; code: page.sort(one.modelData); color: one.on ? App.accent : App.muted; anchors.verticalCenter: parent.verticalCenter }
                 Label { x: 48; width: parent.width - 90; text: page.called(one.modelData); font.weight: one.on ? Font.DemiBold : Font.Normal; anchors.verticalCenter: parent.verticalCenter }
                 Glyph { visible: one.on; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } code: 0xf012c; color: App.accent }
@@ -72,11 +72,11 @@ Column {
                 readonly property int many: 48
                 readonly property real level: Math.min(1, Math.sqrt(hears.peak || 0) * 1.15)
                 property real shown: 0
-                Behavior on shown { NumberAnimation { duration: 90 } }
+                Behavior on shown { NumberAnimation { duration: 120 } }
                 onLevelChanged: shown = level
                 Repeater {
                     model: bars.many
-                    Rectangle { required property int index; readonly property bool lit: bars.shown * bars.many > index + 0.4; width: (bars.width - (bars.many - 1) * bars.spacing) / bars.many; height: 12; radius: 2; color: lit ? (index > bars.many * 0.9 ? App.red : App.accent) : Qt.alpha(App.ink, 0.1); Behavior on color { ColorAnimation { duration: 80 } } }
+                    Rectangle { required property int index; readonly property bool lit: bars.shown * bars.many > index + 0.4; width: (bars.width - (bars.many - 1) * bars.spacing) / bars.many; height: 12; radius: 2; color: lit ? (index > bars.many * 0.9 ? App.red : App.accent) : Qt.alpha(App.ink, 0.1); Behavior on color { ColorAnimation { duration: 120 } } }
                 }
             }
         }

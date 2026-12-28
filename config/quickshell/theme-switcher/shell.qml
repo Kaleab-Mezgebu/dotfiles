@@ -34,11 +34,11 @@ ShellRoot {
     property color textColor: palette?.text ?? "#c6d0f5"
     property color muted: palette?.muted ?? "#8f93b3"
     property color accent: palette?.accent ?? "#99d1db"
-    Behavior on bg { ColorAnimation { duration: 350 } }
-    Behavior on hover { ColorAnimation { duration: 350 } }
-    Behavior on textColor { ColorAnimation { duration: 350 } }
-    Behavior on muted { ColorAnimation { duration: 350 } }
-    Behavior on accent { ColorAnimation { duration: 350 } }
+    Behavior on bg { ColorAnimation { duration: 320 } }
+    Behavior on hover { ColorAnimation { duration: 320 } }
+    Behavior on textColor { ColorAnimation { duration: 320 } }
+    Behavior on muted { ColorAnimation { duration: 320 } }
+    Behavior on accent { ColorAnimation { duration: 320 } }
 
     function setLibrary(list) {
         let keep = selected?.path;
@@ -163,7 +163,7 @@ ShellRoot {
                 anchors.fill: parent
                 color: root.bg
                 opacity: root.shown ? 0.88 : 0
-                Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
             }
             MouseArea {
                 anchors.fill: parent
@@ -185,7 +185,7 @@ ShellRoot {
                 opacity: root.shown ? 1 : 0
                 spacing: 6
                 Behavior on y { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
-                Behavior on opacity { NumberAnimation { duration: 300 } }
+                Behavior on opacity { NumberAnimation { duration: 320 } }
 
                 Repeater {
                     model: root.categories
@@ -199,7 +199,7 @@ ShellRoot {
                         height: 30
                         radius: 8
                         color: active ? root.accent : chipMouse.containsMouse ? root.hover : "transparent"
-                        Behavior on color { ColorAnimation { duration: 200 } }
+                        Behavior on color { ColorAnimation { duration: 240 } }
 
                         Row {
                             id: chipRow
@@ -243,7 +243,7 @@ ShellRoot {
                 property bool animate: true
                 Behavior on pos {
                     enabled: carousel.animate
-                    SmoothedAnimation { velocity: -1; duration: 420; easing.type: Easing.OutCubic }
+                    SmoothedAnimation { velocity: -1; duration: 320; easing.type: Easing.OutCubic }
                 }
 
                 function jump(at) {
@@ -367,11 +367,11 @@ ShellRoot {
                 opacity: root.shown ? 1 : 0
                 spacing: 14
                 Behavior on y { NumberAnimation { duration: 480; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
-                Behavior on opacity { NumberAnimation { duration: 300 } }
+                Behavior on opacity { NumberAnimation { duration: 320 } }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.selected?.name.replace(/[-_]+/g, " ") ?? (root.scanText ? "" : "No wallpapers found")
+                    text: root.selected?.name.replace(/[-_]+/g, " ").trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") ?? (root.scanText ? "" : "No wallpapers found")
                     textFormat: Text.PlainText
                     color: root.textColor
                     font { family: "Outfit"; pixelSize: 20; weight: Font.DemiBold }
@@ -385,7 +385,7 @@ ShellRoot {
                             required property string modelData
                             width: 26; height: 26; radius: 13
                             color: root.palette?.[modelData] ?? "transparent"
-                            Behavior on color { ColorAnimation { duration: 350 } }
+                            Behavior on color { ColorAnimation { duration: 320 } }
                         }
                     }
                 }
@@ -397,9 +397,9 @@ ShellRoot {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "← → browse     ↑ ↓ category     R random     Enter apply     Esc close"
+                    text: "← → Browse     ↑ ↓ Colour     R Random     Enter Apply     Esc Close"
                     color: root.muted
-                    font { family: "Outfit"; pixelSize: 11 }
+                    font { family: "Outfit"; pixelSize: 12 }
                 }
             }
         }

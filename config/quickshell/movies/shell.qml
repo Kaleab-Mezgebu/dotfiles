@@ -13,14 +13,15 @@ ShellRoot {
 
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textColor, 0.06))    // one step lighter than windows, so a panel stands out from them
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
     readonly property color strong: Qt.tint(textColor, Qt.alpha("white", 0.35))
     readonly property color surfaceHover: Qt.alpha(textColor, 0.11)
     readonly property color hairline: Qt.alpha(textColor, 0.08)
-    Behavior on bg { ColorAnimation { duration: 300 } }
-    Behavior on accent { ColorAnimation { duration: 300 } }
+    Behavior on bg { ColorAnimation { duration: 320 } }
+    Behavior on accent { ColorAnimation { duration: 320 } }
 
     FileView {
         path: root.home + "/.config/theme/current.json"
@@ -265,8 +266,8 @@ ShellRoot {
         radius: 19
         color: main ? (pillTap.containsMouse ? Qt.lighter(root.accent, 1.1) : root.accent) : Qt.alpha("white", pillTap.containsMouse ? 0.24 : 0.14)
         scale: pillTap.pressed ? 0.96 : 1
-        Behavior on scale { NumberAnimation { duration: 110 } }
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Row {
             id: pillRow
             anchors.centerIn: parent
@@ -283,9 +284,22 @@ ShellRoot {
         width: 30; height: 30; radius: 15
         color: Qt.rgba(0, 0, 0, arrowTap.containsMouse ? 0.6 : 0.38)
         opacity: enabled ? 1 : 0.35
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Glyph { anchors.centerIn: parent; text: root.glyph(arrow.icon); color: "white"; font.pixelSize: 18 }
         Tap { id: arrowTap; onClicked: arrow.clicked() }
+    }
+
+    // The screen behind gets a little darker
+    PanelWindow {
+        screen: panel.screen
+        visible: panel.visible
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        mask: Region {}
+        WlrLayershell.namespace: "panel-shade"
+        WlrLayershell.layer: WlrLayer.Overlay
+        Rectangle { anchors.fill: parent; color: "black"; opacity: root.shown ? 0.32 : 0; Behavior on opacity { NumberAnimation { duration: 160 } } }
     }
 
     PanelWindow {
@@ -320,8 +334,8 @@ ShellRoot {
             height: field.height + hero.height + rows.height + footer.height
             radius: 22
             clip: true
-            color: Qt.alpha(root.bg, 0.94)      // the blur behind comes from Hyprland
-            border { width: 1; color: Qt.alpha(root.textColor, 0.13) }
+            color: Qt.alpha(root.panel, 0.94)      // the blur behind comes from Hyprland
+            border { width: 1; color: Qt.alpha(root.textColor, 0.2) }
             opacity: root.shown ? 1 : 0
             scale: root.shown ? 1 : 0.97
             Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
@@ -362,9 +376,9 @@ ShellRoot {
                             running: root.shown
                             loops: Animation.Infinite
                             PauseAnimation { duration: 500 }
-                            NumberAnimation { to: 0; duration: 130 }
+                            NumberAnimation { to: 0; duration: 120 }
                             PauseAnimation { duration: 300 }
-                            NumberAnimation { to: 1; duration: 130 }
+                            NumberAnimation { to: 1; duration: 120 }
                         }
                     }
                     Keys.onPressed: event => {
@@ -396,12 +410,13 @@ ShellRoot {
                 id: hero
                 readonly property var film: root.item
                 readonly property bool going: film ? root.started(film) : false
+                readonly property bool fresh: !!film && !film.missing && !film.pid && !going && !film.finished      // not started
                 readonly property real length: film?.length ?? root.shot?.length ?? 0
                 y: field.height
                 width: parent.width
                 height: film ? 318 : 76
                 clip: true
-                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
                 Label {
                     anchors.centerIn: parent
@@ -441,7 +456,7 @@ ShellRoot {
                         // The last picture may stay for a blink, but never beside another film's name
                         Timer { id: tooLong; interval: 160; onTriggered: if (!root.shot) { old.source = ""; still.source = ""; } }
                         onStatusChanged: if (status === Image.Ready) fade.restart()
-                        NumberAnimation { id: fade; target: still; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
+                        NumberAnimation { id: fade; target: still; property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -465,10 +480,12 @@ ShellRoot {
                         anchors { left: parent.left; leftMargin: 24; right: parent.right; rightMargin: 24; bottom: parent.bottom; bottomMargin: 20 }
                         spacing: 0
                         Label {
+                            function t2(x, t) { return t.at && root.chosen.index === t.now ? "Up next" : "Not watched yet"; }
                             width: parent.width
                             text: {
                                 if (!hero.film) return "";
                                 let ep = root.episode(hero.film, true);
+                                if (hero.fresh) return t2(hero.film, root.chosen.title);
                                 return root.chosen.title.name + (root.chosen.title.year ? "  ·  " + root.chosen.title.year : "") + (ep ? "  ·  " + ep : "");
                             }
                             color: Qt.rgba(1, 1, 1, 0.8)
@@ -476,7 +493,7 @@ ShellRoot {
                         }
                         Label {
                             width: parent.width
-                            visible: text !== ""
+                            visible: text !== "" && !hero.fresh
                             text: hero.film?.title ?? ""
                             color: "white"
                             font { pixelSize: 17; weight: Font.DemiBold }
@@ -491,7 +508,7 @@ ShellRoot {
                                 if (x.pid) return "Playing now";
                                 if (hero.going) return "You stopped at " + root.clock(x.pos);
                                 if (x.finished) return "You finished this one";
-                                return t.at && root.chosen.index === t.now ? "Up next" : "Not watched yet";
+                                return t.name;       // not started: its name is what matters
                             }
                             color: "white"
                             font { pixelSize: 30; weight: Font.DemiBold }
@@ -505,6 +522,9 @@ ShellRoot {
                                 if (hero.going) parts.push(root.span(x.length - x.pos) + " left of " + root.span(x.length), (x.missing ? "last watched " : "") + root.when(x.at));
                                 else if (x.finished) parts.push(root.when(x.at));
                                 else {
+                                    let ep = root.episode(x, true);
+                                    if (ep) parts.push(ep + (x.title ? ": " + x.title : ""));
+                                    else if (t.year) parts.push(t.year);
                                     if (hero.length) parts.push(root.span(hero.length));
                                     let before = t.items[t.last];
                                     if (t.at && root.chosen.index === t.now && before) parts.push("you finished " + (root.episode(before) || "the last one") + " " + root.when(before.at));
@@ -573,7 +593,7 @@ ShellRoot {
                 x: 8
                 width: parent.width - 16
                 height: root.results.length > 1 ? Math.min(root.results.length, 4.5) * tall + 16 : 0
-                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 header: Item { height: 8 }
                 footer: Item { height: 8 }
                 clip: true

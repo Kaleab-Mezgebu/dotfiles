@@ -19,7 +19,7 @@ hl.bind(mainMod .. " + E", function()
 end, { description = "Files" })
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu), { description = "Apps" })
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(browser), { description = "Browser" })
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("~/.config/quickshell/wallpapers/toggle.sh"), { description = "Wallpapers" })
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("~/.config/quickshell/wallpapers/toggle.sh"), { description = "Quick wallpapers" })
 
 shortcuts.section("Windows")
 hl.bind(mainMod .. " + C", hl.dsp.window.close(), { description = "Close window" })
@@ -159,3 +159,10 @@ for _, move in ipairs({ { "left", -step, 0 }, { "right", step, 0 }, { "up", 0, -
 		{ repeating = true }
 	)
 end
+
+-- Small apps: start
+shortcuts.section("Apps and panels")
+bind(mainMod .. " + K", "Calculator", hl.dsp.exec_cmd("~/.config/quickshell/apps/open.sh calculator"))
+hl.bind("XF86Calculator", hl.dsp.exec_cmd("~/.config/quickshell/apps/open.sh calculator"), { description = "Calculator key" })
+bind(mainMod .. " + SHIFT + N", "Write a note", hl.dsp.exec_cmd("~/.config/quickshell/apps/open.sh notes new"))
+-- Small apps: end

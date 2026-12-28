@@ -17,7 +17,8 @@ const pages = [
     { id: "keyboard", name: "Keyboard",       icon: 0xf030c, words: "language layout typing amharic" },
     { id: "mouse",    name: "Mouse",          icon: 0xf037d, words: "touchpad pointer cursor scroll" },
     { id: "idle",     name: "Idle and lock",  icon: 0xf033e, words: "sleep screensaver screen off suspend password away" },
-    { id: "bar",      name: "Clock and alerts", icon: 0xf0954, words: "bar notifications calendar time date" },
+    { id: "time",     name: "Screen time",    icon: 0xf01ab, words: "usage hours apps limit break eyes focus wellbeing digital day week month history" },
+    { id: "bar",      name: "Clock and notifications", icon: 0xf0954, words: "bar alerts calendar time date" },
     { id: "apps",     name: "Default apps",   icon: 0xf003b, words: "browser open with programs files terminal" },
     { id: "computer", name: "This computer",  icon: 0xf0322, words: "about system info battery disk memory hardware" }
 ];
@@ -97,14 +98,18 @@ const all = [
     { page: "idle", key: "idle.sleep", title: "Sleep after", kind: "hidden", first: 30, then: "idle", say: wait },
     { page: "idle", group: "", key: "idle.awake", title: "Don't sleep while charging", kind: "switch", first: false, needs: "battery", words: "plugged in awake suspend" },
 
+    // ---- Screen time ----
+    { page: "time", group: "Counting", key: "time.sites", title: "Name the websites you use", detail: "Well known ones only, such as YouTube. Never the page you were on, and never in private windows", kind: "switch", first: true, words: "browser youtube privacy" },
+    { page: "time", group: "Counting", key: "time.on", title: "Count my screen time", detail: "Stays on this computer, for your eyes only", kind: "switch", first: true, words: "tracking privacy pause stop off" },
+
     // ---- Clock and alerts ----
     { page: "bar", group: "Clock", key: "clock.hours", title: "Time", kind: "choice", first: 24, options: [[24, "18:30"], [12, "6:30 PM"]], words: "24 hour 12 hour am pm format" },
     { page: "bar", group: "Clock", key: "clock.date", title: "Date on the bar", kind: "switch", first: true, words: "day" },
     { page: "bar", group: "Clock", key: "clock.week", title: "The week starts on", kind: "choice", first: -1, options: [[-1, "As usual here"], [1, "Monday"], [0, "Sunday"], [6, "Saturday"]], words: "calendar" },
     { page: "bar", group: "Clock", key: "clock.ethiopian", title: "Ethiopian date in the calendar", kind: "choice", first: "auto", options: [["auto", "In Ethiopia"], ["on", "Always"], ["off", "Never"]], words: "ethiopia calendar amharic" },
-    { page: "bar", group: "Alerts", key: "alerts.stay", title: "Pop-ups stay for", kind: "slider", min: 2, max: 20, step: 1, first: 8, say: v => v + " s", words: "notifications time duration" },
-    { page: "bar", group: "Alerts", key: "alerts.days", title: "Remember them for", kind: "choice", first: 7, options: [[1, "1 day"], [7, "7 days"], [30, "30 days"]], words: "notifications history" },
-    { page: "bar", group: "Alerts", key: "alerts.test", title: "See one", kind: "link", button: "Send a test", run: "test-alert", words: "notification try" },
+    { page: "bar", group: "Notifications", key: "alerts.stay", title: "Pop-ups stay for", kind: "slider", min: 2, max: 20, step: 1, first: 8, say: v => v + " s", words: "notifications time duration" },
+    { page: "bar", group: "Notifications", key: "alerts.days", title: "Remember them for", kind: "choice", first: 7, options: [[1, "1 day"], [7, "7 days"], [30, "30 days"]], words: "notifications history" },
+    { page: "bar", group: "Notifications", key: "alerts.test", title: "See one", kind: "link", button: "Send one", run: "test-alert", words: "notification try" },
 
     // ---- Apps ----
     { page: "apps", group: "", key: "apps.browser", title: "Web pages", kind: "app", app: "browser", words: "browser internet links" },
@@ -134,6 +139,9 @@ const more = [
     { page: "keyboard", title: "Caps Lock", words: "escape control swap" },
     { page: "idle", title: "Idle screen", words: "screensaver design strings aurora" },
     { page: "idle", title: "Lock, screen off and sleep times", words: "timeout minutes suspend screensaver" },
+    { page: "time", title: "Rest your eyes", words: "break pause 20 minutes far away health" },
+    { page: "time", title: "Stay with one thing", words: "focus concentrate pomodoro work grey colour" },
+    { page: "time", title: "Forget", words: "delete erase clear history privacy screen time" },
     { page: "computer", title: "Power mode", words: "saver balanced performance battery fast" },
     { page: "computer", title: "Battery health", words: "worn capacity cycles" },
     { page: "computer", title: "Disk space", words: "storage full free" },

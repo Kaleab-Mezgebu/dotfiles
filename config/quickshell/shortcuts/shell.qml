@@ -13,14 +13,15 @@ ShellRoot {
 
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textColor, 0.06))    // one step lighter than windows, so a panel stands out from them
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
     property color warm: theme.colors?.yellow ?? "#e6c85c"
     readonly property color strong: bg.hslLightness > 0.5 ? Qt.darker(textColor, 1.25) : Qt.tint(textColor, Qt.alpha("white", 0.35))
     readonly property color hairline: Qt.alpha(textColor, 0.08)
-    Behavior on bg { ColorAnimation { duration: 300 } }
-    Behavior on accent { ColorAnimation { duration: 300 } }
+    Behavior on bg { ColorAnimation { duration: 320 } }
+    Behavior on accent { ColorAnimation { duration: 320 } }
     FileView {
         path: root.home + "/.config/theme/current.json"
         blockLoading: true
@@ -363,8 +364,8 @@ ShellRoot {
         radius: 15
         color: main ? (pillTap.containsMouse ? Qt.lighter(root.accent, 1.1) : root.accent) : Qt.alpha(root.textColor, pillTap.containsMouse ? 0.18 : 0.1)
         scale: pillTap.pressed ? 0.96 : 1
-        Behavior on scale { NumberAnimation { duration: 110 } }
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
         Label { id: pillText; anchors.centerIn: parent; color: pill.main ? root.bg : root.textColor; font { pixelSize: 13; weight: Font.DemiBold } }
         Tap { id: pillTap; onClicked: pill.clicked() }
     }
@@ -393,6 +394,19 @@ ShellRoot {
         Repeater { model: capsRow.list; Cap { required property string modelData; text: modelData; lit: capsRow.lit } }
     }
 
+    // The screen behind gets a little darker
+    PanelWindow {
+        screen: panel.screen
+        visible: panel.visible
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        mask: Region {}
+        WlrLayershell.namespace: "panel-shade"
+        WlrLayershell.layer: WlrLayer.Overlay
+        Rectangle { anchors.fill: parent; color: "black"; opacity: root.shown ? 0.32 : 0; Behavior on opacity { NumberAnimation { duration: 160 } } }
+    }
+
     PanelWindow {
         id: panel
         visible: false
@@ -417,15 +431,15 @@ ShellRoot {
         }
         Rectangle {
             id: card
-            readonly property real rest: Math.round((panel.height - height) * 0.42)
+            readonly property real rest: Math.round(panel.height * 0.1)
             anchors.horizontalCenter: parent.horizontalCenter
             y: root.shown ? rest : rest - 14
             width: 700
             height: Math.min(Math.round(panel.height * 0.82), 720)
             radius: 22
             clip: true
-            color: Qt.alpha(root.bg, 0.94)      // the blur behind comes from Hyprland
-            border { width: 1; color: Qt.alpha(root.textColor, 0.13) }
+            color: Qt.alpha(root.panel, 0.94)      // the blur behind comes from Hyprland
+            border { width: 1; color: Qt.alpha(root.textColor, 0.2) }
             opacity: root.shown ? 1 : 0
             scale: root.shown ? 1 : 0.97
             Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
@@ -489,9 +503,9 @@ ShellRoot {
                             running: root.shown
                             loops: Animation.Infinite
                             PauseAnimation { duration: 500 }
-                            NumberAnimation { to: 0; duration: 130 }
+                            NumberAnimation { to: 0; duration: 120 }
                             PauseAnimation { duration: 300 }
-                            NumberAnimation { to: 1; duration: 130 }
+                            NumberAnimation { to: 1; duration: 120 }
                         }
                     }
                     Keys.onPressed: event => {
@@ -553,8 +567,8 @@ ShellRoot {
                     width: view.width
                     height: modelData.head ? 38 : active ? 98 : isApp ? 48 : 42
                     opacity: root.recording !== "" && !active ? 0.35 : 1
-                    Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 170 } }
+                    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 160 } }
 
                     Label {
                         visible: !!row.modelData.head

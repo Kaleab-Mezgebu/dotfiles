@@ -6,9 +6,9 @@
 
 **Pick a wallpaper. The whole desktop wears it.**
 
-A calm Arch Linux desktop with its own panels, its own Settings app, and 219 wallpapers that are already themes.
+A calm Arch Linux desktop with its own panels, its own small apps, and 219 wallpapers that are already themes.
 
-[Tour](#tour) · [Installation](#installation) · [Settings](#settings) · [Files](#files) · [Keybindings](#keybindings) · [Theming](#theming) · [Going back](#going-back) · [Support](#support)
+[Tour](#tour) · [Installation](#installation) · [Settings](#settings) · [Files](#files) · [Apps](#apps) · [Keybindings](#keybindings) · [Theming](#theming) · [Going back](#going-back) · [Support](#support)
 
 </div>
 
@@ -69,6 +69,18 @@ Click the clock. In the bar, the seconds run around its border instead of taking
 </tr>
 </table>
 
+### Eight small apps, each with one idea to play with
+
+![Clock with a burning candle, Weather, Photos and Calendar](screenshots/apps.webp)
+
+A timer is a candle you can blow out. Breathe on the window in Weather and write in it. Find your photos by colour. [All eight](#apps)
+
+### Screen time, poured into glasses
+
+![A row of glasses, one for each app, filled as high as the time you spent](screenshots/screentime.webp)
+
+Each app has a glass, and it fills up with your time. When the time you gave an app is up, nothing is blocked: the colour slowly leaves the screen. [More](#settings)
+
 ### 20 idle screens, drawn live in your colours
 
 ![Six of the idle screens: dunes, an eclipse, an aurora, an orbit clock, silk and star trails](screenshots/idle.webp)
@@ -78,6 +90,7 @@ Click the clock. In the bar, the seconds run around its border instead of taking
 - **Copy text out of any picture** with `Super` + `Shift` + `T`, even from a paused video.
 - **Continue any film where you stopped.** `Super` + `F` shows you the exact moment.
 - **Change any shortcut by clicking it.** `Super` + `/`, then press the new keys. [More](#keybindings)
+- **Pack and unpack** in the file manager with one key, with nothing extra to install.
 - **Film the screen, search emojis, pick a colour,** or reuse something you copied earlier, each on one key.
 - **Windows move like cloth,** and any of them can become tabs with `Super` + `G`.
 - **Claude Code from your phone.** The computer stays awake while you are out. [More](#away-mode)
@@ -91,7 +104,7 @@ Click the clock. In the bar, the seconds run around its border instead of taking
 | --- | --- |
 | Compositor | [Hyprland](https://hypr.land), Lua config |
 | Bar | Waybar |
-| Panels, lock screen, screensaver | [Quickshell](https://quickshell.org) |
+| Panels, small apps, lock screen, screensaver | [Quickshell](https://quickshell.org) |
 | Launcher | Rofi |
 | Notifications | Quickshell, with Dunst as a spare |
 | Terminal and prompt | Kitty, Starship |
@@ -135,7 +148,7 @@ What the installer does:
 2. Copies `config/` to `~/.config` and `local/` to `~/.local`. **Files it replaces are kept** in `~/dotfiles-backup-<date>`.
 3. Adds the wallpapers to `~/Pictures/Wallpapers` and makes a theme for each. This takes a minute or two.
 4. Builds a few small plugins that let Dolphin and other KDE apps follow the theme.
-5. Turns on four user services: idle handling, the battery warning, notifications and password prompts.
+5. Turns on a few user services: idle handling, the battery warning, notifications, password prompts, screen time and alarms.
 
 Apart from the packages, nothing outside your home folder is touched. Running it again is safe, and what you chose in the Settings app stays.
 
@@ -158,6 +171,8 @@ Press `Super` + `I`, or open *Settings* from the app launcher. Changes show at o
 - **Idle and lock:** drag each step along a line of time, and try all 20 idle screens.
 - **Sound, keyboard languages, mouse, clock and default apps.**
 
+*Screen time* shows your day as a row of glasses, one for each app: the longer you use it, the fuller it gets. The week is seven glasses with your apps in layers. Nothing is ever blocked: when the time you gave an app is up, the colour slowly leaves the screen. It is counted only on your computer (`~/.local/state/screen-time`), window titles are never kept, and one switch turns it off.
+
 `Ctrl` + `Z` undoes, and *This computer* lists all you changed, with a way back for each. Your choices are kept in `~/.config/hypr/settings.json`, which the installer never touches.
 
 ## Files
@@ -170,9 +185,28 @@ Press `Super` + `I`, or open *Settings* from the app launcher. Changes show at o
 | `Space` on a folder | See how big it is and what fills it |
 | Arrow keys | The next file; `Page Down` turns the pages of a PDF |
 | `T` on a photo | Make it your wallpaper and theme. The dots show the colours you will get; `T` again puts the old one back |
+| `U` on an archive | Unpack it, next to where it is. Or right-click and *Unpack*. Works with zip, rar, 7z, tar and more, also with several at once |
+| `Z` on a folder or several files | Pack them into one zip. Or right-click and *Pack*, or *Pack with Password* |
 | `Enter` / `Esc` | Open it / close the look inside |
 | Right-click a folder | Give it a colour. The colours belong to the theme and change with it |
 | Right-click in the sidebar | Show or hide places, such as the network and recent files |
+
+## Apps
+
+Open them from the launcher. They take the colours of your theme, and what you throw away comes back with *Undo*.
+
+| App | What it does |
+| --- | --- |
+| **Calculator** · `Super` + `K` | Sums on a sheet of paper. Pull any number sideways and every answer follows. Units, percentages and dates work, and a line with `x` becomes a curve |
+| **Clock** | Pull the daylight across the world map. Alarms for today, any date or every weekday you choose. The timer is a candle, for seconds or for days: click it to blow it out |
+| **Weather** | A window with the real sky behind it. Hold the mouse on the glass to breathe on it, write in it, and pull the week to see the sky change |
+| **Notes** · `Super` + `Shift` + `N` | Plain text files in `~/Documents/Notes`. Lists you can tick, and lines that work themselves out |
+| **Calendar** | Write *Lunch with Sara friday 13:00*, or fill in the form beside it. Colours, repeats, reminders and search. Scroll to go from the year into a day |
+| **Photos** | Your pictures by month, album or colour. `C` lets a picture's colours drop out, `T` makes it your theme, `E` corrects it and keeps a copy |
+| **Recorder** | Every recording is drawn by its own sound, and you turn it like a record. Marks, cutting, cleaning away the hiss, and recording what the computer plays |
+| **Camera** | Photos, films, and a strip of four like from a photo booth, also in the colours of your theme |
+
+Your plans, alarms and settings stay in `~/.local/share/desktop-apps`. Only Weather goes online: it asks [Open-Meteo](https://open-meteo.com) about the town you type, and never looks up where you are. Alarms and reminders ring while the computer is on, not while it sleeps.
 
 ## First steps
 
@@ -213,6 +247,8 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 | `Super` + `Return` | Terminal |
 | `Super` + `D` | App launcher |
 | `Super` + `E` | File manager |
+| `Super` + `K` | Calculator |
+| `Super` + `Shift` + `N` | Write a note |
 | `Super` + `V` | Browser |
 | `Super` + `M` | Control panel |
 | `Super` + `W` | Theme switcher |
@@ -331,7 +367,7 @@ cd ~/dotfiles
 ./uninstall.sh              # asks first
 ```
 
-This removes the desktop's files and puts back the ones you had before, including your GTK theme. Nothing is thrown away: what it removes goes to `~/dotfiles-removed-<date>`. Your own `user.lua`, `shortcuts.conf` and `settings.json` stay in `~/.config/hypr`, and so do pictures you added.
+This removes the desktop's files and puts back the ones you had before, including your GTK theme. Nothing is thrown away: what it removes goes to `~/dotfiles-removed-<date>`. Your own `user.lua`, `shortcuts.conf` and `settings.json` stay in `~/.config/hypr`, and so do your notes, plans, recordings and pictures.
 
 The packages stay too, because other programs may need them by now. It lists the ones that were installed for this desktop, so you can remove what you don't want.
 
@@ -350,6 +386,7 @@ A star or a kind word helps too. Thank you.
 - The wallpapers were collected from around the web and belong to their makers. [The ones known so far](CREDITS.md) are credited by name. If one is yours, open an issue and it will be credited or removed.
 - The green Porsche in the pictures is by [Singer Vehicle Design](https://singervehicledesign.com).
 - [LazyVim](https://github.com/LazyVim/LazyVim) for the Neovim starter, under [its own licence](extras/nvim/LICENSE).
+- Weather data by [Open-Meteo](https://open-meteo.com), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The world map in Clock is drawn from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain.
 - [Material Design Icons](https://pictogrammers.com/library/mdi/) for the symbols in the file manager, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts), the bundled font, under the [Open Font License](local/share/fonts/outfit/OFL.txt).
 

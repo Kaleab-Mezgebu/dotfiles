@@ -12,6 +12,7 @@ ShellRoot {
 
     // ---- Theme (matches waybar/style.css) ----
     readonly property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textPrimary, 0.06))    // one step lighter than windows, so a panel stands out from them
     readonly property color bgRaised: theme.colors?.raised ?? "#202130"
     readonly property color bgHover: theme.colors?.hover ?? "#292a35"
     readonly property color line: theme.colors?.line ?? "#353748"
@@ -125,7 +126,7 @@ ShellRoot {
         if (radio === "")
             message = "NetworkManager isn't responding";
         else if (dev === "")
-            message = "No Wi-Fi adapter found";
+            message = "";
 
         if (active)
             found.delete(active.ssid);
@@ -275,7 +276,7 @@ ShellRoot {
         radius: width / 2
         color: iconMouse.containsMouse && enabled ? root.surfaceHover : "transparent"
         opacity: enabled ? 1 : 0.4
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
 
         Glyph { id: glyphText; anchors.centerIn: parent; font.pixelSize: 15 }
         MouseArea {
@@ -298,14 +299,14 @@ ShellRoot {
         radius: 14
         color: Qt.alpha(tint, pillMouse.containsMouse && enabled ? 0.25 : 0.12)
         opacity: enabled ? 1 : 0.45
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
 
         Text {
             font.family: root.textFont
             id: pillText
             anchors.centerIn: parent
             color: pill.tint
-            font.pixelSize: 11
+            font.pixelSize: 12
             font.weight: Font.DemiBold
         }
         MouseArea {
@@ -352,8 +353,8 @@ ShellRoot {
             opacity: shown ? 1 : 0
             scale: shown ? 1 : 0.96
             transformOrigin: Item.TopRight
-            color: Qt.alpha(root.bg, 0.86)      // the blur behind comes from Hyprland
-            border { width: 1; color: Qt.alpha(root.textPrimary, 0.13) }
+            color: Qt.alpha(root.panel, 0.94)      // the blur behind comes from Hyprland
+            border { width: 1; color: Qt.alpha(root.textPrimary, 0.2) }
             radius: 22
             clip: true
             focus: true
@@ -361,8 +362,8 @@ ShellRoot {
 
             Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 170 } }
-            Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
             ColumnLayout {
                 id: content
@@ -385,6 +386,7 @@ ShellRoot {
                     }
 
                     IconButton {
+                        visible: root.device !== ""
                         glyph: root.icon(0xf0450)
                         enabled: root.radioOn && !root.scanning
                         onClicked: { root.message = ""; root.scan("yes"); }
@@ -392,19 +394,20 @@ ShellRoot {
 
                     Rectangle {
                         id: radioSwitch
+                        visible: root.device !== "" || !root.radioOn
                         implicitWidth: 40
                         implicitHeight: 23
                         radius: 11.5
                         color: root.radioOn ? root.accent : Qt.alpha(root.textPrimary, 0.16)
                         opacity: root.busy ? 0.5 : 1
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: 160 } }
 
                         Rectangle {
                             width: 17; height: 17; radius: 8.5
                             y: 3
                             x: root.radioOn ? 20 : 3
                             color: root.radioOn ? root.bg : root.textPrimary
-                            Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                            Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -448,7 +451,7 @@ ShellRoot {
                     text: root.message
                     textFormat: Text.PlainText
                     color: root.errorColor
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }
@@ -495,7 +498,7 @@ ShellRoot {
                                 font.family: root.textFont
                                 text: "Connected · " + (root.current?.signal ?? 0) + "%"
                                 color: root.accent
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                         PillButton {
@@ -511,6 +514,7 @@ ShellRoot {
                     font.family: root.textFont
                     visible: !root.radioOn || root.networks.length === 0
                     text: !root.radioOn ? "Wi-Fi is off"
+                        : root.device === "" && !root.scanning ? "This computer has no Wi-Fi card, or it is unplugged"
                         : root.scanning ? "Looking for networks…"
                         : root.current ? "No other networks nearby" : "No networks nearby"
                     color: root.textMuted
@@ -556,8 +560,8 @@ ShellRoot {
                                 clip: true
                                 color: open ? root.surface
                                     : rowMouse.containsMouse || connecting ? root.surfaceHover : "transparent"
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                                Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 160 } }
+                                Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                                 onOpenChanged: {
                                     if (open) {
@@ -593,7 +597,7 @@ ShellRoot {
                                         text: row.connecting ? "Connecting…"
                                             : root.saved.includes(row.modelData.ssid) ? "Saved" : ""
                                         color: row.connecting ? root.accent : root.textMuted
-                                        font.pixelSize: 10
+                                        font.pixelSize: 12
                                     }
                                     Glyph {
                                         Layout.rightMargin: 10
@@ -678,7 +682,7 @@ ShellRoot {
                                         text: root.rowError
                                         textFormat: Text.PlainText
                                         color: root.errorColor
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         wrapMode: Text.Wrap
                                         Layout.fillWidth: true
                                     }

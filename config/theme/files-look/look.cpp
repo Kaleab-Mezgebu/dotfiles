@@ -1,5 +1,6 @@
 // The look of the file explorer and Kate. Loaded only in the apps listed in qt-plugin/wallpaper.cpp.
 // All colours come from the palette, so it follows the theme switcher.
+#include "unpack.h"
 #include <QApplication>
 #include <QDateTime>
 #include <QDir>
@@ -422,13 +423,14 @@ public:
                 }
                 if (key->isAutoRepeat() || peek(w0(o)))
                     return true;
-                // Nothing chosen: take the file you are at. Dolphin tells about a selection a moment later
-                QKeyEvent take(QEvent::KeyPress, Qt::Key_Space, Qt::ControlModifier);
-                QCoreApplication::sendEvent(o, &take);
-                QTimer::singleShot(350, o, [this, w = w0(o)] { if (w->hasFocus()) peek(w); });
+                // Nothing chosen: take the file you are at. Unless you chose just now: Dolphin tells about that a moment later
+                patient(w0(o), m_key.isValid() && m_key.elapsed() < 600 ? 12 : 0);
                 return true;
-            } else if (e->type() == QEvent::KeyPress && key->text().size() == 1 && key->text().at(0).isPrint())
-                m_typed.start();
+            } else if (e->type() == QEvent::KeyPress) {
+                m_key.start();
+                if (key->text().size() == 1 && key->text().at(0).isPrint())
+                    m_typed.start();
+            }
         }
         if (e->type() == QEvent::Polish && o->inherits("DolphinContextMenu"))
             extend(static_cast<QMenu *>(o));
@@ -499,6 +501,24 @@ private:
             connect(make, &QAction::triggered, this, [maker, path = first.localPath()] { QProcess::startDetached(maker, {path}); });
             menu->insertAction(top, make);
         }
+        auto add = [this, menu, top](const char *icon, const QString &text, const char *what) {
+            auto *act = new QAction(QIcon::fromTheme(QLatin1String(icon)), text, menu);
+            connect(act, &QAction::triggered, this, [this, what] { QTimer::singleShot(0, this, [this, what] {
+                if (m_view && load())
+                    if (const auto go = reinterpret_cast<Open>(m_lib.resolve(what)))
+                        go(m_view->window(), m_view, &m_chosen);
+            }); });
+            menu->insertAction(top, act);
+        };
+        QStringList files;
+        for (const KFileItem &item : std::as_const(m_chosen))
+            files << item.localPath();
+        if (std::all_of(files.cbegin(), files.cend(), canUnpack))
+            add("archive-extract", QStringLiteral("Unpack"), "peekUnpack");
+        else if (canPack(files)) {
+            add("archive-insert", QStringLiteral("Pack"), "peekPack");
+            add("object-locked", QStringLiteral("Pack with Password"), "peekPackLocked");
+        }
         menu->insertSeparator(top);
         if (folders.size() == m_chosen.size()) {
             auto *row = new QWidgetAction(menu);
@@ -509,31 +529,42 @@ private:
     }
 
     // Space shows what is in the file: peek.cpp, loaded now and not before
+    bool load()
+    {
+        if (!m_open) {
+            m_lib.setFileName(QDir::homePath() + QStringLiteral("/.local/lib/qt6/files-peek.so"));
+            m_open = reinterpret_cast<Open>(m_lib.resolve("peekOpen"));
+            m_look = reinterpret_cast<LookAt>(m_lib.resolve("peekLook"));
+            if (!m_open)
+                qWarning("Peek: %s", qPrintable(m_lib.errorString()));
+        }
+        return m_open;
+    }
     bool peek(QWidget *view)
     {
-        if (m_chosen.isEmpty() && m_pointed.isNull())
+        if ((m_chosen.isEmpty() && m_pointed.isNull()) || !load())
             return false;
-        if (!m_open) {
-            QLibrary lib(QDir::homePath() + QStringLiteral("/.local/lib/qt6/files-peek.so"));
-            m_open = reinterpret_cast<Open>(lib.resolve("peekOpen"));
-            m_look = reinterpret_cast<LookAt>(lib.resolve("peekLook"));
-            if (!m_open) {
-                qWarning("Peek: %s", qPrintable(lib.errorString()));
-                return false;
-            }
-        }
         const KFileItemList items = m_chosen.isEmpty() ? KFileItemList{m_pointed} : m_chosen;
         m_open(view->window(), view, &items);
         return true;
     }
     using Open = void (*)(QWidget *, QWidget *, const KFileItemList *);
     using LookAt = void (*)(const KFileItemList *);
+    QLibrary m_lib;
     Open m_open = nullptr;
     LookAt m_look = nullptr;
     KFileItemList m_chosen;
     KFileItem m_pointed;
     QPointer<QWidget> m_view;       // the files you last used
-    QElapsedTimer m_typed;
+    QElapsedTimer m_typed, m_key;
+    void patient(QWidget *w, int times)
+    {
+        if (times > 0)
+            return QTimer::singleShot(60, w, [this, w, times] { if (w->hasFocus() && !peek(w)) patient(w, times - 1); });
+        QKeyEvent take(QEvent::KeyPress, Qt::Key_Space, Qt::ControlModifier);
+        QCoreApplication::sendEvent(w, &take);
+        QTimer::singleShot(350, w, [this, w] { if (w->hasFocus()) peek(w); });
+    }
 
     static QWidget *w0(QObject *o) { return static_cast<QWidget *>(o); }
 

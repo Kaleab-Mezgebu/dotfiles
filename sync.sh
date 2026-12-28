@@ -4,12 +4,13 @@
 #   ./sync.sh NAME...      also publishes these new wallpapers; no other picture ever goes along
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
+[[ ${1-} != -* ]] || { sed -n '2,4p' "$0" | sed 's/^# \?//'; exit; }
 
 skip=(
     --exclude=.git --exclude=__pycache__ --exclude='*~' --exclude='*.bak' --exclude='*.backup-*'
     --exclude='*.island' --exclude='*.before-*' --exclude=before --exclude='before-*' --exclude='*.wants'
     # Only for this computer
-    --exclude=/hypr/{hyprland-gui.lua,user.lua,shortcuts.conf,settings.json} --exclude='remind-install.*' --exclude=keep-ready.service
+    --exclude=/hypr/{hyprland-gui.lua,user.lua,shortcuts.conf,settings.json} --exclude='remind-install.*' --exclude='posts-*' --exclude=keep-ready.service --exclude=desktop-bell.timer.d --exclude=KNOWN-CRASH.md
     --exclude=/theme/{boot,system,original,onlyoffice-plugin,connect.py}
     # Written by the theme engine for the current wallpaper
     --exclude=/theme/{current.json,spotify.json,wallpaper.tdesktop-theme}
@@ -38,7 +39,7 @@ sed -i 's|^\( *\){ "type": "colors".*|&,\n\1"break"|' config/fastfetch/config.js
 mkdir -p local/bin local/share/fonts
 cp ~/.local/bin/{screensaver-{start,stop},away} local/bin/
 mkdir -p local/share/applications
-cp ~/.local/share/applications/{shortcuts,away-mode,desktop-settings}.desktop local/share/applications/
+cp ~/.local/share/applications/{shortcuts,away-mode,desktop-settings,desktop-{calculator,clock,weather,notes,calendar,photos,recorder,camera},org.kde.dolphin,uuctl}.desktop local/share/applications/
 mkdir -p local/share/dbus-1/services
 cp ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service local/share/dbus-1/services/
 rsync -rlpt ~/.local/share/fonts/outfit local/share/fonts/

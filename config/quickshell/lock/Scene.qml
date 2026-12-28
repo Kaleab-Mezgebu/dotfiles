@@ -2,6 +2,7 @@
 // the lock screen from here, the login screen from a copy (theme/boot/install.sh).
 // The wallpaper stays sharp until you type, then softens behind the password.
 import QtQuick
+import QtQuick.Effects
 
 Item {
     id: scene
@@ -19,6 +20,9 @@ Item {
 
     signal edited(string text)
     signal submitted()
+    property string language: ""        // the keyboard's, when there is more than one
+    property bool foreign: false        // not the one passwords are usually typed in
+    signal nextLanguage()
     function shake() { shaking.restart(); }
     function takeFocus() { input.forceActiveFocus(); }
 
@@ -57,6 +61,37 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.InOutQuad } }
             }
         }
+        // Softer just behind the time, so it stays clear of a moon or a car
+        Item {
+            id: soft
+            width: 620; height: 330
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: time.y + time.height / 2 - height / 2
+            opacity: scene.busy ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.InOutQuad } }
+            Item {
+                id: patch
+                anchors.fill: parent
+                clip: true
+                visible: false
+                layer.enabled: true
+                Image {
+                    x: -soft.x; y: -soft.y
+                    width: scene.width; height: scene.height
+                    source: scene.blurred
+                    fillMode: Image.PreserveAspectCrop
+                }
+                Rectangle { anchors.fill: parent; color: Qt.alpha(scene.bg, 0.3) }
+            }
+            Item {
+                id: oval
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+                RectangularShadow { anchors { fill: parent; margins: 105 } radius: 60; blur: 100; color: "white" }
+            }
+            MultiEffect { anchors.fill: parent; source: patch; maskEnabled: true; maskSource: oval; maskSpreadAtMin: 1; maskThresholdMin: 0.5 }
+        }
         // Shade in the wallpaper's own dark colour, strongest behind the words
         Rectangle {
             anchors.fill: parent
@@ -70,6 +105,7 @@ Item {
 
         // ---- Clock ----
         Column {
+            id: time
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.round(scene.height * 0.17)
             spacing: -2
@@ -174,12 +210,30 @@ Item {
                 }
             }
 
+            // The keyboard's language; click it, or Super + Space, for the next one
+            Rectangle {
+                visible: scene.language !== ""
+                anchors { left: field.right; leftMargin: 8; verticalCenter: field.verticalCenter }
+                width: letters.implicitWidth + 24; height: 30; radius: 15
+                color: scene.foreign ? scene.accent : Qt.alpha(scene.bg, langTap.containsMouse ? 0.6 : 0.36)
+                border { width: 1; color: scene.foreign ? "transparent" : Qt.alpha(scene.ink, 0.16) }
+                Behavior on color { ColorAnimation { duration: 160 } }
+                Text {
+                    id: letters
+                    anchors.centerIn: parent
+                    text: scene.language
+                    color: scene.foreign ? scene.bg : scene.ink
+                    font { family: "Outfit"; pixelSize: 12; weight: scene.foreign ? Font.DemiBold : Font.Normal }
+                }
+                MouseArea { id: langTap; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { scene.nextLanguage(); input.forceActiveFocus(); } }
+            }
+
             Text {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 11 }
                 width: Math.min(420, scene.width - 40)
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: scene.note || (scene.capsLock ? "Caps Lock is on" : "")
+                text: scene.note || (scene.capsLock ? "Caps Lock is on" : scene.foreign && scene.language ? "The keyboard is set to " + scene.language + ". Super + Space changes it" : "")
                 color: scene.note ? scene.red : Qt.alpha(scene.ink, 0.75)
                 font { family: "Outfit"; pixelSize: 12 }
             }

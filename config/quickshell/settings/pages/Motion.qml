@@ -10,10 +10,10 @@ Column {
     readonly property real speed: App.value("motion.speed") ?? 1
     readonly property real bend: App.value("motion.bend") ?? 1
     readonly property bool on: App.value("animations.enabled") ?? true
-    readonly property var feels: [["calm", "Calm"], ["silk", "Silk"], ["quick", "Quick"], ["still", "Still"]]
-    readonly property var sets: ({ calm: [true, 0.6, 0.6, false, false], silk: [true, 1, 1, true, true], quick: [true, 1.45, 0.7, false, true], still: [false, 1, 1, true, true] })
+    readonly property var feels: [["calm", "Calm"], ["silk", "Silk"], ["quick", "Quick"]]
+    readonly property var sets: ({ calm: [true, 0.6, 0.6, false, false], silk: [true, 1, 1, true, true], quick: [true, 1.45, 0.7, false, true] })
     readonly property var keys: ["animations.enabled", "motion.speed", "motion.bend", "motion.light", "motion.swoop"]
-    readonly property string feel: !on ? "still" : Object.keys(sets).find(f => sets[f].every((v, i) => App.same(App.value(keys[i]), v))) ?? ""
+    readonly property string feel: !on ? "" : Object.keys(sets).find(f => sets[f].every((v, i) => App.same(App.value(keys[i]), v))) ?? ""
 
     Card {
         id: stage
@@ -75,7 +75,7 @@ Column {
                 draw(0, 0.95, 1);
             }
         }
-        Label { x: 18; anchors { bottom: parent.bottom; bottomMargin: 18 } text: page.on ? "Slowed down " + cloth.slow + " times" : "Everything appears at once"; color: App.muted; font.pixelSize: 11 }
+        Label { x: 18; anchors { bottom: parent.bottom; bottomMargin: 18 } text: page.on ? "Slowed down " + cloth.slow + " times" : "Everything appears at once"; color: App.muted; font.pixelSize: 12 }
         Row {
             anchors { right: parent.right; bottom: parent.bottom; margins: 12 }
             spacing: 8

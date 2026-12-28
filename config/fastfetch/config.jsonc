@@ -10,13 +10,13 @@
   },
   "display": {
     "separator": "  ",
-    "color": { "keys": "blue", "title": "cyan" },
+    "color": { "keys": "38;2;196;196;196", "title": "38;2;196;196;196" },
     "key": { "width": 11 },
     "size": { "ndigits": 1 }
   },
   "modules": [
     "break",
-    { "type": "custom", "format": "{#1;36}Welcome back" },
+    { "type": "custom", "format": "{#1;38;2;196;196;196}Welcome back" },
     "break",
     { "type": "os", "key": "  os", "format": "{name}" },
     { "type": "wm", "key": "  wm", "format": "{pretty-name}" },

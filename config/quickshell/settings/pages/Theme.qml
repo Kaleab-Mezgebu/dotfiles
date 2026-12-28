@@ -57,12 +57,12 @@ Column {
         Column {
             anchors { left: parent.left; bottom: parent.bottom; margins: 20; bottomMargin: 18 }
             spacing: 10
-            Label { text: App.pretty(App.wallpaperName); color: App.strong; font { pixelSize: 19; weight: Font.DemiBold } }
+            Label { text: App.pretty(App.wallpaperName).replace(/ [a-z]/g, l => l.toUpperCase()); color: App.strong; font { pixelSize: 19; weight: Font.DemiBold } }
             Row {
                 spacing: 6
                 Repeater {
                     model: ["accent", "accent2", "red", "yellow", "green", "cyan", "blue", "magenta"]
-                    Rectangle { required property string modelData; width: 18; height: 18; radius: 9; color: App.colors?.[modelData] ?? "transparent"; Behavior on color { ColorAnimation { duration: 400 } } }
+                    Rectangle { required property string modelData; width: 18; height: 18; radius: 9; color: App.colors?.[modelData] ?? "transparent"; Behavior on color { ColorAnimation { duration: 320 } } }
                 }
             }
         }
@@ -92,12 +92,12 @@ Column {
                 width: 118; height: 74; radius: 11
                 color: modelData.colors?.bg ?? App.surface
                 border { width: 2; color: page.waiting === modelData.path ? App.accent : "transparent" }
-                Image { anchors.fill: parent; source: "file://" + card.modelData.thumb; sourceSize.height: 160; fillMode: Image.PreserveAspectCrop; asynchronous: true; scale: tap.containsMouse ? 1.07 : 1; opacity: status === Image.Ready ? 1 : 0; Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } Behavior on opacity { NumberAnimation { duration: 200 } } }
+                Image { anchors.fill: parent; source: "file://" + card.modelData.thumb; sourceSize.height: 160; fillMode: Image.PreserveAspectCrop; asynchronous: true; scale: tap.containsMouse ? 1.07 : 1; opacity: status === Image.Ready ? 1 : 0; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } } Behavior on opacity { NumberAnimation { duration: 240 } } }
                 Rectangle { x: 8; y: parent.height - 16; width: 8; height: 8; radius: 4; color: card.modelData.colors?.accent ?? "white" }
                 Tap { id: tap; onClicked: page.use(card.modelData.path) }
             }
             WheelHandler { onWheel: event => { let to = strip.contentX - (event.angleDelta.y || event.angleDelta.x); strip.contentX = Math.max(0, Math.min(strip.contentWidth - strip.width, to)); } }
-            Behavior on contentX { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on contentX { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         }
     }
     Group { page: "theme"; name: "Every day" }

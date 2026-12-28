@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=uuctl
+Comment=A tool for programmers, hidden from the launcher
+Exec=uuctl
+NoDisplay=true

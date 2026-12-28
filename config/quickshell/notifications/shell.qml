@@ -33,14 +33,15 @@ ShellRoot {
 
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textColor, 0.06))    // one step lighter than windows, so a panel stands out from them
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
     property color red: theme.colors?.red ?? "#e78284"
-    readonly property color hairline: Qt.alpha(textColor, 0.13)
-    Behavior on bg { ColorAnimation { duration: 300 } }
-    Behavior on textColor { ColorAnimation { duration: 300 } }
-    Behavior on accent { ColorAnimation { duration: 300 } }
+    readonly property color hairline: Qt.alpha(textColor, 0.2)
+    Behavior on bg { ColorAnimation { duration: 320 } }
+    Behavior on textColor { ColorAnimation { duration: 320 } }
+    Behavior on accent { ColorAnimation { duration: 320 } }
     readonly property string home: Quickshell.env("HOME")
     FileView {
         path: root.home + "/.config/theme/current.json"
@@ -310,9 +311,9 @@ ShellRoot {
         Label {
             anchors.centerIn: parent
             visible: shot.status !== Image.Ready
-            text: face.e?.app ? face.e.app.charAt(0).toUpperCase() : String.fromCodePoint(0xf009a)
+            text: String.fromCodePoint(0xf009a)
             color: root.accent
-            font { family: face.e?.app ? "Outfit" : "Symbols Nerd Font"; pixelSize: 15; weight: Font.DemiBold }
+            font { family: "Symbols Nerd Font"; pixelSize: 17 }
         }
     }
     component Choices: Row {
@@ -325,7 +326,7 @@ ShellRoot {
                 required property var modelData
                 width: what.implicitWidth + 22; height: 26; radius: 13
                 color: Qt.alpha(root.textColor, whatTap.containsMouse ? 0.16 : 0.09)
-                Label { id: what; anchors.centerIn: parent; text: parent.modelData.text; font { pixelSize: 11; weight: Font.Medium } }
+                Label { id: what; anchors.centerIn: parent; text: parent.modelData.text; font { pixelSize: 12; weight: Font.Medium } }
                 Tap { id: whatTap; onClicked: { let a = parent.modelData; root.hide(choices.key); a.invoke(); } }
             }
         }
@@ -372,15 +373,15 @@ ShellRoot {
                         Rectangle {
                             id: bubble
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: Math.max(260, Math.min(360, Math.max(name.implicitWidth, words.implicitWidth) + 34 + 13 + 32 + 12))
+                            width: 340
                             height: inside.implicitHeight + 26
                             y: pop.up ? 0 : -14
                             opacity: pop.up ? 1 : 0
                             radius: 16
-                            color: Qt.alpha(root.bg, 0.92)
+                            color: Qt.alpha(root.panel, 0.94)
                             border { width: 1; color: pop.e?.urgent ? root.red : root.hairline }
                             Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 170 } }
+                            Behavior on opacity { NumberAnimation { duration: 160 } }
                             HoverHandler { id: hover }
                             MouseArea {
                                 anchors.fill: parent
@@ -448,13 +449,13 @@ ShellRoot {
                 transformOrigin: Item.TopRight
                 radius: 22
                 clip: true
-                color: Qt.alpha(root.bg, 0.86)      // the blur behind comes from Hyprland
+                color: Qt.alpha(root.panel, 0.94)      // the blur behind comes from Hyprland
                 border { width: 1; color: root.hairline }
                 focus: true
                 Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                Behavior on opacity { NumberAnimation { duration: 170 } }
-                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 Keys.onPressed: event => {
                     let e = root.items[root.choice];
                     switch (event.key) {
@@ -506,7 +507,7 @@ ShellRoot {
                     highlightMoveDuration: 140
                     model: ScriptModel { values: root.items; objectProp: "key" }
                     remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 120 } NumberAnimation { property: "x"; to: 40; duration: 160; easing.type: Easing.OutCubic } }
-                    displaced: Transition { NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutCubic } }
+                    displaced: Transition { NumberAnimation { property: "y"; duration: 240; easing.type: Easing.OutCubic } }
 
                     delegate: Item {
                         id: row
@@ -519,7 +520,7 @@ ShellRoot {
                         width: list.width
                         height: body.height + (label ? 28 : 2)
 
-                        Label { x: 12; y: 7; visible: row.label !== ""; text: row.label; color: root.muted; font { pixelSize: 11; weight: Font.Medium } }
+                        Label { x: 12; y: 7; visible: row.label !== ""; text: row.label; color: root.muted; font { pixelSize: 12; weight: Font.Medium } }
                         Rectangle {
                             id: body
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 2 }
@@ -547,10 +548,10 @@ ShellRoot {
                                         spacing: 7
                                         Label { Layout.fillWidth: true; text: row.e.title; font { weight: Font.DemiBold; pixelSize: 13 } }
                                         Rectangle { visible: !row.e.seen; opacity: rowHover.hovered ? 0 : 1; implicitWidth: 6; implicitHeight: 6; radius: 3; color: row.e.urgent ? root.red : root.accent }
-                                        Label { text: root.ago(row.e.time); opacity: rowHover.hovered ? 0 : 1; color: root.muted; font { pixelSize: 11; features: { "tnum": 1 } } }
+                                        Label { text: root.ago(row.e.time); opacity: rowHover.hovered ? 0 : 1; color: root.muted; font { pixelSize: 12; features: { "tnum": 1 } } }
                                     }
                                     Label { Layout.fillWidth: true; visible: text !== ""; text: row.e.body; wrapMode: Text.Wrap; maximumLineCount: 2; opacity: 0.78; font.pixelSize: 12; lineHeight: 1.08 }
-                                    Label { Layout.fillWidth: true; Layout.topMargin: 2; visible: text !== ""; text: [row.e.app, row.e.count > 1 ? row.e.count + " times" : ""].filter(t => t).join("  ·  "); color: root.muted; font.pixelSize: 11 }
+                                    Label { Layout.fillWidth: true; Layout.topMargin: 2; visible: text !== ""; text: [row.e.app, row.e.count > 1 ? row.e.count + " times" : ""].filter(t => t).join("  ·  "); color: root.muted; font.pixelSize: 12 }
                                     Choices { key: row.e.key; visible: row.on && children.length > 1; Layout.topMargin: 6 }
                                 }
                             }

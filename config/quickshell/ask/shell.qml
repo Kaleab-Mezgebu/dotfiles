@@ -25,15 +25,16 @@ ShellRoot {
 
     // ---- Theme (follows the theme switcher) ----
     property color bg: theme.colors?.bg ?? "#1a1b26"
+    readonly property color panel: Qt.tint(bg, Qt.alpha(textColor, 0.06))    // one step lighter than windows, so a panel stands out from them
     property color textColor: theme.colors?.text ?? "#c6d0f5"
-    property color muted: theme.colors?.muted ?? "#8f93b3"
+    property color muted: Qt.tint(theme.colors?.muted ?? "#8f93b3", Qt.alpha(textColor, 0.15))     // reads on a selected row too
     property color accent: theme.colors?.accent ?? "#99d1db"
     property color red: theme.colors?.red ?? "#e78284"
     readonly property color strong: Qt.tint(textColor, Qt.alpha("white", 0.35))
     readonly property color surface: Qt.alpha(textColor, 0.06)
     readonly property color surfaceHover: Qt.alpha(textColor, 0.11)
     readonly property color hairline: Qt.alpha(textColor, 0.08)
-    Behavior on bg { ColorAnimation { duration: 300 } }
+    Behavior on bg { ColorAnimation { duration: 320 } }
 
     FileView {
         path: root.home + "/.config/theme/current.json"
@@ -357,9 +358,9 @@ ShellRoot {
         color: footTap.containsMouse && enabled ? root.surfaceHover : "transparent"
         opacity: enabled ? 1 : 0.4
         scale: footTap.pressed ? 0.96 : 1
-        Behavior on scale { NumberAnimation { duration: 110 } }
-        Behavior on color { ColorAnimation { duration: 140 } }
-        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: 160 } }
         Row {
             id: footRow
             anchors.centerIn: parent
@@ -387,6 +388,19 @@ ShellRoot {
             }
         }
         Component.onDestruction: if (body.picked === this) body.picked = null
+    }
+
+    // The screen behind gets a little darker
+    PanelWindow {
+        screen: panel.screen
+        visible: panel.visible
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        mask: Region {}
+        WlrLayershell.namespace: "panel-shade"
+        WlrLayershell.layer: WlrLayer.Overlay
+        Rectangle { anchors.fill: parent; color: "black"; opacity: root.shown ? 0.32 : 0; Behavior on opacity { NumberAnimation { duration: 160 } } }
     }
 
     PanelWindow {
@@ -422,8 +436,8 @@ ShellRoot {
             height: field.height + body.height + footer.height
             radius: 22
             clip: true
-            color: Qt.alpha(root.bg, 0.93)      // the blur behind comes from Hyprland
-            border { width: 1; color: Qt.alpha(root.textColor, 0.13) }
+            color: Qt.alpha(root.panel, 0.94)      // the blur behind comes from Hyprland
+            border { width: 1; color: Qt.alpha(root.textColor, 0.2) }
             opacity: root.shown ? 1 : 0
             scale: root.shown ? 1 : 0.97
             Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
@@ -462,7 +476,7 @@ ShellRoot {
                     ParallelAnimation {
                         id: settle
                         NumberAnimation { target: spark; property: "scale"; to: 1; duration: 320; easing.type: Easing.OutBack }
-                        RotationAnimation { target: spark; property: "rotation"; to: 0; direction: RotationAnimation.Shortest; duration: 420; easing.type: Easing.OutCubic }
+                        RotationAnimation { target: spark; property: "rotation"; to: 0; direction: RotationAnimation.Shortest; duration: 320; easing.type: Easing.OutCubic }
                     }
                 }
 
@@ -501,9 +515,9 @@ ShellRoot {
                                 running: root.shown
                                 loops: Animation.Infinite
                                 PauseAnimation { duration: 500 }
-                                NumberAnimation { to: 0; duration: 130 }
+                                NumberAnimation { to: 0; duration: 120 }
                                 PauseAnimation { duration: 300 }
-                                NumberAnimation { to: 1; duration: 130 }
+                                NumberAnimation { to: 1; duration: 120 }
                             }
                         }
 
@@ -565,8 +579,8 @@ ShellRoot {
                         : actionTap.containsMouse ? Qt.lighter(root.accent, 1.08) : root.accent
                     opacity: useful ? 1 : 0
                     scale: !useful ? 0.6 : actionTap.pressed ? 0.9 : 1
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                    Behavior on opacity { NumberAnimation { duration: 160 } }
+                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
                     Behavior on color { ColorAnimation { duration: 160 } }
                     Glyph {
                         anchors.centerIn: parent
@@ -595,7 +609,7 @@ ShellRoot {
                 height: 1
                 color: root.hairline
                 opacity: body.height > 4 ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on opacity { NumberAnimation { duration: 160 } }
             }
 
             // ---------------- Answers, or recent questions ----------------
@@ -613,7 +627,7 @@ ShellRoot {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentHeight > height + 1
-                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
                 function scroll(by) {
                     follow = false;
@@ -628,7 +642,7 @@ ShellRoot {
                 onContentHeightChanged: track()
                 onNewestChanged: track()
                 onMovementStarted: { glide.stop(); follow = false; }
-                NumberAnimation { id: glide; target: body; property: "contentY"; duration: 200; easing.type: Easing.OutCubic }
+                NumberAnimation { id: glide; target: body; property: "contentY"; duration: 240; easing.type: Easing.OutCubic }
 
                 Column {
                     id: recentList
@@ -641,7 +655,7 @@ ShellRoot {
                         bottomPadding: 5
                         text: "Recent"
                         color: root.muted
-                        font { pixelSize: 11; weight: Font.Medium }
+                        font { pixelSize: 12; weight: Font.Medium }
                     }
                     Repeater {
                         model: root.recent
@@ -728,7 +742,7 @@ ShellRoot {
                                 textFormat: TextEdit.PlainText
                                 wrapMode: TextEdit.Wrap
                                 color: root.strong
-                                font { family: "Outfit"; pixelSize: 15; weight: Font.DemiBold }
+                                font { family: "Outfit"; pixelSize: 15; weight: Font.Medium }
                             }
 
                             Repeater {
@@ -786,7 +800,7 @@ ShellRoot {
                                             anchors { right: parent.right; top: parent.top; margins: 6 }
                                             width: 28; height: 28; radius: 9
                                             color: codeTap.containsMouse ? root.surfaceHover : "transparent"
-                                            Behavior on color { ColorAnimation { duration: 140 } }
+                                            Behavior on color { ColorAnimation { duration: 160 } }
                                             Glyph {
                                                 anchors.centerIn: parent
                                                 text: root.glyph(codeDone.running ? 0xf012c : 0xf018f)
@@ -846,7 +860,7 @@ ShellRoot {
                 height: turns.count ? 44 : 0
                 visible: height > 0
                 clip: true
-                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 Rectangle { x: 1; width: parent.width - 2; height: 1; color: root.hairline }
                 Row {
                     anchors { left: parent.left; leftMargin: 12 }
