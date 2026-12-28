@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Alarms and calendar reminders. The computer does the waiting (one systemd timer), nothing runs in between.
 bell.py plan   writes the next times down      bell.py ring   what is due now      bell.py snooze MINUTES NAME"""
-import datetime as dt, json, math, os, random, struct, subprocess, sys, time, wave
+import datetime as dt, fcntl, json, math, os, random, struct, subprocess, sys, time, wave
 from pathlib import Path
 home = Path.home()
 store = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "desktop-apps"
@@ -10,7 +10,7 @@ state = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "desktop-bell.json"
 def read(p, other):
     try: return json.loads(p.read_text()) or other
     except (OSError, ValueError): return other
-def user(*a): subprocess.run(["systemctl", "--user", "-q", *a], stderr=subprocess.DEVNULL)
+def user(*a): return subprocess.run(["systemctl", "--user", "-q", *a], stderr=subprocess.DEVNULL).returncode == 0
 
 def times(now, days=8):
     """Everything that will ring in the next days: (moment, kind, what)"""
@@ -38,6 +38,10 @@ def times(now, days=8):
     return out
 
 def plan():
+    # One at a time: after many quick changes the last one counts
+    with open(state.with_suffix(".lock"), "w") as lock: fcntl.flock(lock, fcntl.LOCK_EX); write()
+
+def write():
     now = dt.datetime.now()
     later = sorted({t for t, *_ in times(now) if t > now})[:60]
     if not later:
@@ -46,8 +50,10 @@ def plan():
     lines = [f"OnCalendar={t:%Y-%m-%d %H:%M}:00" for t in later] + ["OnCalendar=*-*-* 04:00:30"]
     text = "[Timer]\n" + "\n".join(lines) + "\n"
     extra.mkdir(parents=True, exist_ok=True); f = extra / "times.conf"
-    if not f.exists() or f.read_text() != text: f.write_text(text); user("daemon-reload")
-    user("enable", "desktop-bell.timer"); user("restart", "desktop-bell.timer")
+    if f.exists() and f.read_text() == text and user("is-active", "desktop-bell.timer"): return
+    f.write_text(text); user("daemon-reload"); user("is-enabled", "desktop-bell.timer") or user("enable", "desktop-bell.timer")
+    # A timer that was restarted too often stays off until it is reset
+    user("reset-failed", "desktop-bell.timer"); user("restart", "desktop-bell.timer")
 
 def bell_sound():
     """A soft bell, made here: no sound file to carry around"""

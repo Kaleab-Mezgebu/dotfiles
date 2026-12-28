@@ -1,5 +1,7 @@
 [Unit]
 Description=Waits for the next alarm (bell.py writes the times down)
+# Pulling an alarm around restarts this often
+StartLimitIntervalSec=0
 
 [Timer]
 AccuracySec=1s
