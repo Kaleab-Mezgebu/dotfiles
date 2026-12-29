@@ -115,11 +115,17 @@ for _, monitor in ipairs(hl.get_monitors()) do
 	if workspace then shown[monitor.name] = workspace.id end
 end
 
--- Keys, scrolling and clicks on the bar; a touchpad swipe already follows your fingers
-local function wanted()
-	if MOTION_TEST or hl.is_key_down("Super_L") or hl.is_key_down("Super_R") then return true end
+-- Keys, and clicks on the bar. A touchpad swipe already follows your fingers, also when the mouse rests on the bar
+local clicked = 0
+hl.bind("mouse:272", safely(function()
 	local cursor, monitor = hl.get_cursor_pos(), hl.get_active_monitor()
-	return cursor and monitor and cursor.y - monitor.position.y < 24
+	if not cursor or not monitor or cursor.y - monitor.position.y >= 24 then return end
+	clicked = clicked + 1
+	local mine = clicked
+	hl.timer(function() if mine == clicked then clicked = 0 end end, { timeout = 600, type = "oneshot" })
+end), { non_consuming = true })
+local function wanted()
+	return MOTION_TEST or hl.is_key_down("Super_L") or hl.is_key_down("Super_R") or clicked > 0
 end
 
 hl.on("workspace.active", safely(function(workspace)

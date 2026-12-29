@@ -47,6 +47,15 @@ hl.config({
 	},
 })
 
+-- Three fingers sideways: the next or previous workspace follows your hand.
+-- About 6 mm is enough, however fast you are; less glides back.
+hl.config({
+	gestures = {
+		workspace_swipe_distance = 250, -- a whole screen; 25 is about 3 mm
+		workspace_swipe_cancel_ratio = 0.18, -- the part of it that counts as meant
+		workspace_swipe_min_speed_to_force = 0, -- only the distance counts, so a three-finger tap never switches
+	},
+})
 hl.gesture({
 	fingers = 3,
 	direction = "horizontal",
