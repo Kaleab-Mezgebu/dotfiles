@@ -105,8 +105,10 @@ end))
 -- Windows of the workspace you go to swoop in from the side you are heading for, like one sheet of cloth.
 -- They are put aside for a moment with a gap, then the spring above brings them home.
 
-local ASIDE, BELOW = 950, 420 -- how far away they start
+local ASIDE, BELOW, DEEP = 950, 420, 700 -- how far away they start; going back they come from deeper below
 local shown, away, flights = {}, {}, 0
+-- Put aside, a window keeps its size. A new size, even for a moment, makes browsers and Spotify lay out everything twice.
+local keep = hl.window_rule({ name = "keep-size", match = { float = false }, min_size = "window_w window_h", enabled = false })
 
 for _, monitor in ipairs(hl.get_monitors()) do
 	local workspace = hl.get_active_workspace(monitor)
@@ -129,22 +131,29 @@ hl.on("workspace.active", safely(function(workspace)
 
 	local side = (before and workspace.id < before) and "right" or "left"
 	local edge = hl.get_config("general.gaps_out").top
-	local key = workspace.id .. side .. edge
+	local screen = workspace.monitor
+	local wide, high = screen.width / screen.scale, screen.height / screen.scale
+	if screen.transform % 2 == 1 then wide, high = high, wide end
+	local key = table.concat({ workspace.id, side, edge, wide, high }, " ")
 	flights = flights + 1
 	local mine = flights
 	hl.config({ decoration = { wobble = gust } })
 	hl.animation({ leaf = "windowsMove", enabled = false }) -- put them aside unseen
+	hl.config({ misc = { size_limits_tiled = true } })
+	keep:set_enabled(true)
 	if away[key] then
 		away[key]:set_enabled(true)
 	else
-		local gaps = { top = BELOW, right = edge, bottom = edge, left = edge }
-		gaps[side] = ASIDE
+		local gaps = { top = math.floor(math.min(BELOW, high * 0.55)), right = edge, bottom = edge, left = edge }
+		if side == "left" then gaps.left = math.floor(math.min(ASIDE, wide * 0.7)) else gaps.top = math.floor(math.min(DEEP, high * 0.88)) end
 		away[key] = hl.workspace_rule({ workspace = tostring(workspace.id), gaps_out = gaps })
 	end
 	hl.exec_scheduled_prop_refresh_immediately()
 	hl.timer(function()
 		hl.animation({ leaf = "windowsMove", enabled = true, speed = 5, spring = "glide" })
 		away[key]:set_enabled(false)
+		keep:set_enabled(false)
+		hl.config({ misc = { size_limits_tiled = false } })
 		hl.exec_scheduled_prop_refresh_immediately()
 	end, { timeout = 1, type = "oneshot" })
 	hl.timer(function()
