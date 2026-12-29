@@ -18,13 +18,14 @@ ShellRoot {
     property var shots: []                      // of the strip
     property string last: ""
     readonly property bool there: devices.videoInputs.length > 0
+    readonly property bool hears: devices.audioInputs.length > 0
     MediaDevices { id: devices }
     // The camera is only on while this window is open
     CaptureSession {
         camera: Camera { id: cam; active: root.there && win.window.visible; onErrorOccurred: (e, s) => root.trouble = s }
         videoOutput: raw
-        audioInput: root.mode === 2 ? ear : null
-        recorder: MediaRecorder { id: film; quality: MediaRecorder.HighQuality; mediaFormat { fileFormat: MediaFormat.MPEG4; videoCodec: MediaFormat.VideoCodec.H264; audioCodec: MediaFormat.AudioCodec.AAC } onErrorOccurred: (e, s) => Kit.say("Couldn't film: " + s); onRecorderStateChanged: if (recorderState === MediaRecorder.StoppedState && actualLocation.toString()) { { root.last = decodeURIComponent(actualLocation.toString().replace("file://", "")); proof.still = Quickshell.env("XDG_RUNTIME_DIR") + "/film-" + Date.now() + ".jpg"; proof.running = true; } } }
+        audioInput: root.mode === 2 && root.hears ? ear : null
+        recorder: MediaRecorder { id: film; quality: MediaRecorder.HighQuality; mediaFormat { fileFormat: MediaFormat.MPEG4; videoCodec: MediaFormat.VideoCodec.H264; audioCodec: MediaFormat.AudioCodec.AAC } onErrorOccurred: (e, s) => { console.warn("film:", s); if (!root.filming) Kit.say(e === MediaRecorder.OutOfSpaceError ? "Couldn't film: the disk is full" : e === MediaRecorder.LocationNotWritable ? "Couldn't film: the folder Pictures/Camera can't be written to" : "Couldn't film. Close the window, open it again and try once more"); } onRecorderStateChanged: if (recorderState === MediaRecorder.StoppedState && actualLocation.toString()) { { root.last = decodeURIComponent(actualLocation.toString().replace("file://", "")); proof.still = Quickshell.env("XDG_RUNTIME_DIR") + "/film-" + Date.now() + ".jpg"; proof.running = true; } } }
     }
     AudioInput { id: ear }
     // Is the picture really in the film? One look at it, which is also the small one beside the button
@@ -41,7 +42,7 @@ ShellRoot {
     function press() {
         if (busy || !there) return;
         Kit.run(["mkdir", "-p", folder]);
-        if (mode === 2) { if (film.recorderState === MediaRecorder.RecordingState) film.stop(); else { film.outputLocation = "file://" + encodeURI(folder + "/" + stamp() + ".mp4"); film.record(); } return; }
+        if (mode === 2) { if (film.recorderState === MediaRecorder.RecordingState) film.stop(); else { film.outputLocation = "file://" + encodeURI(folder + "/" + stamp() + ".mp4"); film.record(); if (!hears) Kit.say("No microphone, filming without sound"); } return; }
         busy = true; shots = []; strip.printed = false;
         if (mode === 0) { if (soon) tick.begin(3); else shoot(); } else tick.begin(3);
     }
@@ -72,7 +73,8 @@ ShellRoot {
         onPageChanged: { if (film.recorderState === MediaRecorder.RecordingState) film.stop(); root.mode = page; if (page === 2) root.look = 0; page = Qt.binding(() => root.mode); }
         closing: () => { if (film.recorderState === MediaRecorder.RecordingState) film.stop(); }
         bare: true; pen: "white"; lift: strip.printed ? 20 : 170
-        head: Pill { visible: root.mode === 0; quiet: !root.soon; ink: "white"; icon: 0xf051b; text: root.soon ? "3 s" : ""; hint: "Count down first"; activeFocusOnTab: false; onClicked: root.soon = !root.soon }
+        head: Pill { visible: root.mode === 0; quiet: !root.soon; ink: "white"; icon: 0xf051b; text: root.soon ? "3 s" : ""; hint: "Count down first"; onClicked: root.soon = !root.soon }
+        keys: [["Space", root.mode === 2 ? "Film, and stop" : root.mode === 1 ? "Take the strip" : "Take the photo"]].concat(root.mode < 2 ? [["Left  Right", "Another look"]] : [], [["Ctrl  1  2  3", "Photo, Strip, Film"]])
         onKey: event => { let k = event.key; if (k === Qt.Key_Space || k === Qt.Key_Return) { if (!event.isAutoRepeat) root.press(); } else if ((k === Qt.Key_Left || k === Qt.Key_Right) && root.mode < 2) root.look = (root.look + (k === Qt.Key_Right ? 1 : 4)) % 5; else if (k === Qt.Key_Escape && strip.printed) { strip.printed = false; root.shots = []; } else return; event.accepted = true; }
 
         Rectangle { anchors.fill: parent; color: "#0c0d0c" }
@@ -99,7 +101,7 @@ ShellRoot {
         Label { anchors.centerIn: parent; visible: root.count > 0; text: root.count; color: "white"; font { pixelSize: 200; weight: Font.DemiBold } onTextChanged: beat.restart(); NumberAnimation on scale { id: beat; from: 1.5; to: 1; duration: 420; easing.type: Easing.OutCubic } style: Text.Raised; styleColor: "#50000000" }
         // The dots say how many of the strip are done
         Row { visible: root.mode === 1 && root.busy; anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 66 } spacing: 8; Repeater { model: 4; Rectangle { required property int index; width: 11; height: 11; radius: 6; color: index < root.shots.length ? "white" : "#55ffffff" } } }
-        Row { visible: film.recorderState === MediaRecorder.RecordingState; anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 62 } spacing: 8; Rectangle { width: 11; height: 11; radius: 6; color: Kit.red; anchors.verticalCenter: parent.verticalCenter } Label { color: "white"; font { pixelSize: 16; weight: Font.Medium } text: Math.floor(film.duration / 60000) + ":" + String(Math.floor(film.duration / 1000) % 60).padStart(2, "0") } }
+        Row { visible: film.recorderState === MediaRecorder.RecordingState; anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 62 } spacing: 8; Rectangle { width: 11; height: 11; radius: 6; color: Kit.red; anchors.verticalCenter: parent.verticalCenter } Label { color: "white"; font { pixelSize: 15; weight: Font.Medium } text: Math.floor(film.duration / 60000) + ":" + String(Math.floor(film.duration / 1000) % 60).padStart(2, "0") } }
 
         // ---- The looks, live ----
         Row {
@@ -117,7 +119,7 @@ ShellRoot {
                     MultiEffect { anchors.fill: mini; source: mini; maskEnabled: true; maskSource: cut; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
                     Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border { width: tile.on ? 2.5 : 0; color: "white" } }
                     scale: tap.pressed ? 0.95 : tile.on ? 1.06 : 1; Behavior on scale { NumberAnimation { duration: 200; easing { type: Easing.OutBack; overshoot: 2 } } }
-                    Tap { id: tap; onClicked: { root.look = tile.index; win.focus(); } }
+                    Tap { id: tap; stop: true; round: 12; onGo: root.look = tile.index; onClicked: win.focus() }
                 }
             }
         }
@@ -126,7 +128,7 @@ ShellRoot {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 22 } width: 74; height: 74
             Rectangle { anchors.fill: parent; radius: 37; color: "transparent"; border { width: 4; color: "white" } }
             Rectangle { readonly property bool on: film.recorderState === MediaRecorder.RecordingState; anchors.centerIn: parent; width: on ? 28 : trigger.pressed ? 50 : 58; height: width; radius: on ? 7 : width / 2; color: root.mode === 2 ? Kit.red : "white"; Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } } Behavior on radius { NumberAnimation { duration: 160 } } }
-            Tap { id: trigger; enabled: root.there; onClicked: { root.press(); win.focus(); } }
+            Tap { id: trigger; stop: true; enabled: root.there; onGo: root.press(); onClicked: win.focus() }
         }
         Label { visible: root.mode < 2 && root.there; anchors { right: shutter.left; rightMargin: 26; verticalCenter: shutter.verticalCenter } color: "white"; text: root.looks[root.look]; font { pixelSize: 15; weight: Font.Medium } }
         // The last one: click to look at it
@@ -138,7 +140,7 @@ ShellRoot {
             rotation: -4
             NumberAnimation { id: pop; target: polaroid; property: "scale"; from: 0.2; to: 1; duration: 420; easing { type: Easing.OutBack; overshoot: 1.8 } }
             Rectangle { anchors.fill: parent; color: "white"; radius: 3; Image { anchors { fill: parent; margins: 4 } source: polaroid.url; fillMode: Image.PreserveAspectCrop; smooth: true } Rectangle { visible: polaroid.film; anchors.centerIn: parent; width: 26; height: 26; radius: 13; color: "#a0000000"; Glyph { anchors.centerIn: parent; code: 0xf040a; color: "white"; font.pixelSize: 16 } } }
-            Tap { onClicked: Kit.run(polaroid.film ? ["xdg-open", root.last] : [Kit.here + "open.sh", "photos", root.last]) }
+            Tap { stop: true; round: 3; onGo: Kit.run(polaroid.film ? ["xdg-open", root.last] : [Kit.here + "open.sh", "photos", root.last]) }
         }
         Rectangle { id: light; anchors.fill: parent; color: "white"; opacity: 0; visible: opacity > 0; SequentialAnimation { id: flash; NumberAnimation { target: light; property: "opacity"; to: 0.95; duration: 50 } PauseAnimation { duration: 60 } NumberAnimation { target: light; property: "opacity"; to: 0; duration: 480; easing.type: Easing.OutQuad } } }
 

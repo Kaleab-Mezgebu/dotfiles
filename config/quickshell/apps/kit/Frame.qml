@@ -21,6 +21,7 @@ Scope {
     property alias stage: stage
     readonly property alias window: window
     default property alias content: body.data
+    property var keys: []               // [[key, what it does], ...] for this moment, shown with ?
     property var closing: null          // something to finish first
     signal called(string what)          // opened with something: a file, a page
     signal key(var event)
@@ -55,6 +56,8 @@ Scope {
             color: Qt.alpha(Kit.panel, 0.97)
             focus: true
             Keys.onPressed: event => {
+                if (Kit.help) { Kit.help = false; if (![Qt.Key_Tab, Qt.Key_Q, Qt.Key_W].includes(event.key)) { event.accepted = true; return; } }
+                if (event.key === Qt.Key_F1 || event.text === "?") { Kit.help = true; event.accepted = true; return; }
                 frame.key(event);
                 if (event.accepted) return;
                 let ctrl = event.modifiers & Qt.ControlModifier;
@@ -75,7 +78,37 @@ Scope {
                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                     spacing: 4
                     Row { id: extra; spacing: 4 }
-                    Pill { quiet: true; icon: 0xf0156; ink: frame.pen; activeFocusOnTab: false; onClicked: frame.close() }
+                    Pill { visible: frame.keys.length > 0; quiet: true; icon: 0xf02d6; ink: frame.pen; hint: "Keys, F1"; onClicked: { stage.forceActiveFocus(); Kit.help = !Kit.help; } }
+                    Pill { quiet: true; icon: 0xf0156; ink: frame.pen; hint: "Close, Escape"; onClicked: frame.close() }
+                }
+            }
+            // ---- All the keys ----
+            Rectangle {
+                z: 80; anchors.fill: parent; radius: stage.radius; color: Qt.alpha(Kit.bg, 0.72)
+                opacity: Kit.help ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 140 } }
+                MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: Kit.help = false; onWheel: wheel => wheel.accepted = true }
+                Rectangle {
+                    id: card
+                    anchors.centerIn: parent
+                    // In a low window the list goes on in a second column
+                    readonly property var all: frame.keys.concat([["Ctrl  Z", "Undo"], [frame.keys.some(k => k[0] === "Tab") ? "Shift  Tab" : "Tab", "To the next button"], ["Escape", "Back, or close"]])
+                    readonly property int most: Math.max(4, Math.floor((stage.height - 120) / 30))
+                    readonly property int columns: Math.min(2, Math.ceil(all.length / most))
+                    readonly property int each: Math.ceil(all.length / columns)
+                    readonly property real room: Math.min(330, (stage.width - 80) / columns)
+                    width: columns * room + 44; height: Math.min(stage.height - 24, each * 30 + 68); radius: 18
+                    color: Qt.tint(Kit.bg, Qt.alpha(Kit.ink, 0.13)); border { width: 1; color: Qt.alpha(Kit.ink, 0.13) }
+                    Label { x: 24; y: 17; text: "Keys"; color: Kit.strong; font { pixelSize: 18; weight: Font.DemiBold } }
+                    Repeater {
+                        model: Kit.help || parent.visible ? card.all : []
+                        Item {
+                            required property var modelData
+                            required property int index
+                            x: 24 + Math.floor(index / card.each) * card.room; y: 52 + index % card.each * 30; width: card.room - 12; height: 30
+                            Label { width: Math.min(130, parent.width * 0.42); anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[0]; color: Kit.strong; font { pixelSize: 13; weight: Font.DemiBold } }
+                            Label { x: Math.min(136, parent.width * 0.44); width: parent.width - x; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[1]; color: Kit.muted; font.pixelSize: 13 }
+                        }
+                    }
                 }
             }
             // What the button under the pointer does: below it, or above it at the bottom of the window

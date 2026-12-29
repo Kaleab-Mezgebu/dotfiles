@@ -18,6 +18,7 @@ Column {
     Count { id: counter }
     property var day: null
     property var week: null
+    property var whole: null            // the week added up: { apps, longest, stretch, night }
     property var days: null             // every day there is: { "2026-12-28": seconds }
     property string at: ""              // the day you look at; "" is today
     property string shape: "day"
@@ -36,13 +37,16 @@ Column {
         // The same hours, on this computer's clock
         d.pieces = d.pieces.map(move); d.longest = move(d.longest); d.stretch = move(d.stretch);
         d.now += off; d.zero += off; d.night = { from: d.night.from + off, to: d.night.to + off }; d.sun = real.sun; d.stay = null;
+        let w = s.whole;
+        w.longest = [w.longest[0] + off, w.longest[1] + off, w.longest[2], w.longest[3]]; w.stretch = [w.stretch[0] + off, w.stretch[1] + off, w.stretch[2]];
+        if (w.night) w.night = { from: w.night.from + off, to: w.night.to + off, day: w.night.day };
         sample = s;
-        day = d; week = s.week; days = s.days; order = d.order;
+        day = d; week = s.week; whole = s.whole; days = s.days; order = d.order;
     }
     function load() {
         if (example) return;
         counter.ask({ do: "day", day: at || undefined }, d => { day = d; order = d.order; if (!at) fresh = Date.now(); });
-        if (shape === "week") counter.ask({ do: "week", day: at || undefined }, d => { week = d.week; order = d.order; });
+        if (shape === "week") counter.ask({ do: "week", day: at || undefined }, d => { week = d.week; whole = d; order = d.order; });
     }
     function loadDays() { if (!example) counter.ask({ do: "days" }, d => days = d); }
     function go(date) {
@@ -78,6 +82,7 @@ Column {
     }
     // ---- What is in the glasses ----
     readonly property bool weekly: shape === "week"
+    readonly property var used: weekly ? whole?.apps ?? [] : day?.apps ?? []       // what the list below is about
     readonly property int most: Math.max(3, Math.min(6, Math.floor((width - 20) / 118)))
     readonly property var kept: { let apps = day?.apps ?? []; return apps.slice(0, apps.length <= Math.min(5, most) ? 5 : Math.min(5, most - 1)); }
     readonly property var colours: paint(kept.map(a => a.app))
@@ -285,12 +290,12 @@ Column {
                 y: 6; width: parent.width
                 Repeater {
                     id: rows
-                    model: ScriptModel { objectProp: "app"; values: (page.day?.apps ?? []).filter(a => a.time >= 60 || page.all).slice(0, page.all ? 99 : 6) }
-                    AppRow { required property var modelData; app: modelData; most: page.day?.apps[0]?.time ?? 1; tone: page.colours[modelData.app] ?? page.tones[5]; count: counter; host: page }
+                    model: ScriptModel { objectProp: "app"; values: page.used.filter(a => a.time >= 60 || page.all).slice(0, page.all ? 99 : 6) }
+                    AppRow { required property var modelData; app: modelData; most: page.used[0]?.time ?? 1; tone: (page.weekly ? page.weekColours : page.colours)[modelData.app] ?? page.tones[5]; count: counter; host: page }
                 }
             }
         }
-        Pill { quiet: true; visible: !page.all && (page.day?.apps.length ?? 0) > 6; text: "Show all " + (page.day?.apps.length ?? 0); onClicked: page.all = true }
+        Pill { quiet: true; visible: !page.all && page.used.length > 6; text: "Show all " + page.used.length; onClicked: page.all = true }
     }
 
     // ---- What the day was like ----
@@ -298,9 +303,15 @@ Column {
         id: facts
         width: parent.width
         spacing: 10
-        visible: (page.day?.total ?? 0) > 600
+        visible: (page.weekly ? page.sum : page.day?.total ?? 0) > 600
         readonly property var list: {
-            let d = page.day, found = [];
+            let d = page.weekly ? page.whole : page.day, found = [], on = day => Qt.locale("en_US").toString(new Date(day + "T12:00"), "dddd");
+            if (page.weekly && d?.longest) {
+                found.push({ big: counter.brief(d.longest[1] - d.longest[0]), small: "Longest with one thing", more: counter.about(d.longest[2])[0] + ", on " + on(d.longest[3]), app: d.longest[2] });
+                found.push({ big: counter.brief(d.stretch[1] - d.stretch[0]), small: "Longest without a rest", more: on(d.stretch[2]) + ", " + counter.clock(d.stretch[0]) + " to " + counter.clock(d.stretch[1]) });
+                if (d.night) found.push({ big: counter.brief(d.night.to - d.night.from), small: "Longest night away", more: "Until " + on(d.night.day) + ", " + counter.clock(d.night.to) });
+                return found;
+            }
             if (!d || !d.longest) return found;
             found.push({ big: counter.brief(d.longest[1] - d.longest[0]), small: "Longest with one thing", more: counter.about(d.longest[2])[0] + ", from " + counter.clock(d.longest[0]), app: d.longest[2] });
             found.push({ big: counter.brief(d.stretch[1] - d.stretch[0]), small: "Longest without a rest", more: counter.clock(d.stretch[0]) + " to " + counter.clock(d.stretch[1]) });
@@ -313,7 +324,7 @@ Column {
             Card {
                 id: fact
                 required property var modelData
-                width: (facts.width - 20) / 3; height: 88
+                width: (facts.width - 10 * (facts.list.length - 1)) / facts.list.length; height: 88
                 color: point.hovered && modelData.app ? Qt.alpha(App.ink, 0.08) : App.surface
                 Behavior on color { ColorAnimation { duration: 160 } }
                 HoverHandler { id: point; onHoveredChanged: if (fact.modelData.app) page.over = hovered ? fact.modelData.app : "" }

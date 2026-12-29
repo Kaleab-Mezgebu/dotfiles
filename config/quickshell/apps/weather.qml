@@ -14,7 +14,7 @@ ShellRoot {
     property bool busy: false
     property int asked: 0
     property bool failed: false
-    readonly property bool warm: kept.value?.unit ? kept.value.unit === "f" : Qt.locale().measurementSystem === Locale.ImperialUSSystem
+    readonly property bool warm: W.warm(kept.value, Qt.locale().measurementSystem === Locale.ImperialUSSystem)
     function degrees(c) { return Math.round(warm ? c * 1.8 + 32 : c); }
 
     Store {
@@ -75,8 +75,9 @@ ShellRoot {
         bare: true; pen: "white"
         head: [
             Pill { visible: !root.following && root.hours.length > 0; ink: "white"; text: "Now"; icon: 0xf0450; onClicked: root.go(Date.now(), true) },
-            Pill { quiet: true; ink: "white"; icon: 0xf034e; hint: "Another town"; activeFocusOnTab: false; onClicked: choose.open() }
+            Pill { quiet: true; ink: "white"; icon: 0xf034e; hint: "Another town"; onClicked: choose.open() }
         ]
+        keys: [["Left  Right", "Three hours back or on"], ["Shift  Right", "A whole day on"], ["Space", "Back to now"], ["Any letter", "Look for another town"]]
         onKey: event => {
             if (choose.shown) return;
             if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) root.go(Math.max(root.hours[0]?.at ?? 0, Math.min(root.hours[root.hours.length - 1]?.at ?? 0, (travel.running ? travel.to : root.view) + (event.key === Qt.Key_Right ? 1 : -1) * (event.modifiers & Qt.ShiftModifier ? 24 : 3) * 3600000)));
@@ -163,15 +164,31 @@ ShellRoot {
             visible: root.hours.length > 0
             x: 26; y: 74; spacing: 2
             Row {
-                Rolling { id: big; size: 92;  weight: Font.Light; color: "white"; still: strip.pressed || travel.running; text: String(root.hours.length ? root.degrees(root.mix("temp")) : 0).replace("-", "−")
-                    Tap { onClicked: root.keep({ unit: root.warm ? "c" : "f" }) } }
-                Label { text: root.warm ? "°F" : "°"; color: "white"; font { pixelSize: root.warm ? 34 : 58; weight: Font.Light } y: root.warm ? 14 : 4 }
+                Rolling { id: big; size: 92;  weight: Font.Light; color: "white"; still: strip.pressed || travel.running; text: String(root.hours.length ? root.degrees(root.mix("temp")) : 0).replace("-", "−") }
+                // Both are there, so you see there is a choice
+                Row {
+                    id: units
+                    y: 17; leftPadding: 6; activeFocusOnTab: true
+                    Keys.onPressed: event => { if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) { root.keep({ unit: root.warm ? "c" : "f" }); event.accepted = true; } }
+                    Repeater {
+                        model: ["c", "f"]
+                        Item {
+                            id: unit
+                            required property string modelData
+                            readonly property bool on: root.warm === (modelData === "f")
+                            width: 34; height: 32
+                            Label { anchors.centerIn: parent; text: "°" + unit.modelData.toUpperCase(); color: "white"; opacity: unit.on ? 1 : unitOver.containsMouse ? 0.85 : 0.5; font { pixelSize: 20; weight: unit.on ? Font.Medium : Font.Normal } Behavior on opacity { NumberAnimation { duration: 140 } } }
+                            Rectangle { visible: units.activeFocus && unit.on; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: 22; height: 2; radius: 1; color: Kit.accent }
+                            Tap { id: unitOver; onGo: { root.keep({ unit: unit.modelData }); win.focus(); } }
+                        }
+                    }
+                }
             }
-            Label { text: root.now ? W.word(root.now, root.dark) : ""; color: "white"; font { pixelSize: 24; weight: Font.Medium } }
+            Label { text: root.now ? W.word(root.now, root.dark) : ""; color: "white"; font { pixelSize: 26; weight: Font.Medium } }
             Item { width: 1; height: 4 }
-            Label { width: Math.min(400, win.stage.width * 0.55); wrapMode: Text.WordWrap; elide: Text.ElideNone; color: "white"; opacity: 0.92; font.pixelSize: 16; text: root.hours.length ? W.advice(root.hours, Math.round(root.spot), root.clock) : "" }
+            Label { width: Math.min(400, win.stage.width * 0.55); wrapMode: Text.WordWrap; elide: Text.ElideNone; color: "white"; opacity: 0.92; font.pixelSize: 15; text: root.hours.length ? W.advice(root.hours, Math.round(root.spot), root.clock) : "" }
             Item { width: 1; height: 6 }
-            Label { color: "white"; opacity: 0.8; font.pixelSize: 14; text: root.now ? "Feels like " + root.degrees(root.mix("feels")) + "°     Wind " + Math.round(root.mix("wind") * (root.warm ? 0.621371 : 1)) + (root.warm ? " mph" : " km/h") + "     Humidity " + Math.round(root.mix("hum")) + "%" : "" }
+            Label { color: "white"; opacity: 0.8; font.pixelSize: 13; text: root.now ? "Feels like " + root.degrees(root.mix("feels")) + "°     Wind " + Math.round(root.mix("wind") * (root.warm ? 0.621371 : 1)) + (root.warm ? " mph" : " km/h") + "     Humidity " + Math.round(root.mix("hum")) + "%" : "" }
         }
         Label {
             anchors { right: parent.right; rightMargin: 26; bottom: strip.top; bottomMargin: 14 }
@@ -227,11 +244,11 @@ ShellRoot {
                     required property int index
                     readonly property bool on: root.view >= modelData.from && root.view < modelData.to + 3600000
                     x: strip.px(modelData.from); width: strip.px(modelData.to) - x; height: strip.height
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; y: 0; color: "white"; opacity: parent.on ? 1 : 0.8; font { pixelSize: 14; weight: parent.on ? Font.DemiBold : Font.Normal } text: root.there(Date.now() + root.beat * 0).getUTCDate() === parent.modelData.k ? "Today" : root.dayNames[parent.modelData.day].slice(0, 3) }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; y: 0; color: "white"; opacity: parent.on ? 1 : 0.8; font { pixelSize: 13; weight: parent.on ? Font.DemiBold : Font.Normal } text: root.there(Date.now() + root.beat * 0).getUTCDate() === parent.modelData.k ? "Today" : root.dayNames[parent.modelData.day].slice(0, 3) }
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter; y: 98; spacing: 8
-                        Label { color: "white"; font { pixelSize: 14; weight: Font.Medium } text: root.degrees(parent.parent.modelData.high).toString().replace("-", "−") + "°" }
-                        Label { color: "white"; opacity: 0.7; font.pixelSize: 14; text: root.degrees(parent.parent.modelData.low).toString().replace("-", "−") + "°" }
+                        Label { color: "white"; font { pixelSize: 13; weight: Font.Medium } text: root.degrees(parent.parent.modelData.high).toString().replace("-", "−") + "°" }
+                        Label { color: "white"; opacity: 0.7; font.pixelSize: 13; text: root.degrees(parent.parent.modelData.low).toString().replace("-", "−") + "°" }
                     }
                 }
             }
@@ -299,7 +316,7 @@ ShellRoot {
                             required property var modelData
                             required property int index
                             width: parent.width; height: 42; radius: 12; color: choose.at === index ? Qt.alpha(Kit.accent, 0.18) : "transparent"
-                            Label { id: town; x: 18; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.name; color: Kit.strong; font { pixelSize: 16; weight: Font.Medium } }
+                            Label { id: town; x: 18; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.name; color: Kit.strong; font { pixelSize: 15; weight: Font.Medium } }
                             Label { anchors { left: town.right; leftMargin: 10; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: [parent.modelData.admin1, parent.modelData.country].filter(t => t && t !== parent.modelData.name).join(", "); color: Kit.muted }
                             Tap { onPositionChanged: choose.at = parent.index; onClicked: choose.pick(parent.modelData) }
                         }

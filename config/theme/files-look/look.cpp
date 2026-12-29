@@ -37,6 +37,7 @@
 #include <QLayout>
 #include <QLibrary>
 #include <QProcess>
+#include <QTranslator>
 #include <QWidgetAction>
 #include <kfileplacesmodel.h>       // only for the names of its roles
 
@@ -279,9 +280,9 @@ private:
         const qint64 now = QDateTime::currentSecsSinceEpoch();
         if (!seen.contains(at) || now - seen[at].when > 5) {
             const QStorageInfo disk(at);
-            const double left = disk.bytesAvailable() / 1e9;
+            const double left = disk.bytesAvailable() / 1073741824.0;
             const QString text = !disk.isValid() || disk.bytesTotal() <= 0 ? QString()
-                : left >= 1000 ? QString::number(left / 1000, 'f', 1) + QStringLiteral(" TB free") : QString::number(left, 'f', left < 10 ? 1 : 0) + QStringLiteral(" GB free");
+                : left >= 1000 ? QString::number(left / 1024, 'f', 1) + QStringLiteral(" TB free") : QString::number(left, 'f', left < 10 ? 1 : 0) + QStringLiteral(" GB free");
             seen[at] = {text, disk.bytesTotal() > 0 && disk.bytesAvailable() < disk.bytesTotal() * 0.05, now};
         }
         m_full = seen[at].full;
@@ -379,6 +380,22 @@ private:
     int m_now = 0, m_over = -1;
 };
 
+// The line at the bottom counts in the same steps as the rest, but calls them KiB and MiB. One name everywhere: KB and MB
+using namespace Qt::StringLiterals;
+class Sizes : public QTranslator
+{
+public:
+    using QTranslator::QTranslator;
+    bool isEmpty() const override { return false; }
+    QString translate(const char *context, const char *text, const char *, int) const override
+    {
+        const QLatin1StringView t(text);
+        if (qstrncmp(context, "KFormat", 7) != 0 || !t.startsWith("%1 "_L1) || !t.endsWith("iB"_L1))
+            return {};
+        return QString(t).replace("iB"_L1, "B"_L1);
+    }
+};
+
 class Look : public QObject
 {
     Q_OBJECT
@@ -388,6 +405,7 @@ public:
         m_later.setSingleShot(true);
         connect(&m_later, &QTimer::timeout, this, &Look::recolour);
         qApp->installEventFilter(this);
+        qApp->installTranslator(new Sizes(this));
     }
 
     bool eventFilter(QObject *o, QEvent *e) override

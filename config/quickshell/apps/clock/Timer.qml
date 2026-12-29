@@ -8,6 +8,7 @@ import "../kit/sums.js" as Sums
 Item {
     id: page
     property var win
+    readonly property var keys: [["Space", counting ? "Blow it out" : "Light it"], ["Up  Down", counting || paused ? "A minute more" : "Longer or shorter"], ["Numbers", "Type a time: 45, 1h30, 90s"]]
     property var t: ({ endsAt: 0, remaining: 0, total: 0 })
     property double now: Date.now()
     property real wish: 25                      // minutes, before it is lit
@@ -102,7 +103,7 @@ Item {
         }
         Rolling { visible: page.counting || page.paused; size: s >= 36000 && page.width < 800 ? 54 : 74; readonly property int s: Math.ceil(page.rest * 60 - 0.001); text: { let h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, two = x => String(x).padStart(2, "0"); return (h ? h + ":" + two(m) : m) + ":" + two(s % 60); } }
         Label {
-            font.pixelSize: 16; color: Kit.muted
+            font.pixelSize: 15; color: Kit.muted
             text: { let end = new Date(page.now + page.rest * 60000); return page.paused ? "Blown out. Click it to go on" : (page.counting ? "Burns until " : "Would burn until ") + (page.rest > 1440 || end.getDate() !== new Date(page.now).getDate() ? end.toLocaleString(Qt.locale("en"), "ddd d MMMM") + ", " : "") + Qt.formatTime(end, "HH:mm"); }
         }
         Item { width: 1; height: 16 }
@@ -117,7 +118,7 @@ Item {
             width: parent.width; spacing: 8
             opacity: page.counting || page.paused ? 0 : 1; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
-            Repeater { model: [1, 5, 10, 15, 25, 45, 60, 90, 120, 180]; Pill { required property int modelData; text: modelData >= 120 ? modelData / 60 + " h" : modelData; implicitWidth: 52; height: 36; color: page.wish === modelData ? Qt.alpha(Kit.accent, 0.25) : Qt.alpha(Kit.ink, 0.07); onClicked: { page.typed = ""; page.wish = modelData; page.win.focus(); } } }
+            Repeater { model: [1, 5, 10, 15, 25, 45, 60, 90, 120, 180]; Pill { required property int modelData; text: modelData < 60 ? modelData + " min" : modelData === 90 ? "1 h 30" : modelData / 60 + " h"; implicitWidth: 68; height: 36; color: page.wish === modelData ? Qt.alpha(Kit.accent, 0.25) : Qt.alpha(Kit.ink, 0.07); onClicked: { page.typed = ""; page.wish = modelData; page.win.focus(); } } }
         }
         Item { width: 1; height: 6 }
         Label { width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: Kit.muted; text: page.counting || page.paused ? "You can close this window. The bar shows it too." : "Pull the candle as tall as you like, or click a number and type" }

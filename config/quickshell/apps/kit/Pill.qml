@@ -19,7 +19,9 @@ Rectangle {
     opacity: enabled ? 1 : 0.4
     activeFocusOnTab: visible
     Keys.onPressed: event => { if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) { clicked(); event.accepted = true; } }
-    border { width: activeFocus ? 1.5 : 0; color: Kit.accent }
+    border { width: activeFocus && quiet ? 1.5 : 0; color: Kit.accent }
+    // Around the button, so it can be seen on a filled one too
+    Rectangle { visible: parent.activeFocus && !parent.quiet; anchors { fill: parent; margins: -4 } radius: parent.radius + 4; color: "transparent"; border { width: 1.5; color: Kit.accent } }
     Behavior on color { ColorAnimation { duration: 160 } }
     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
     Row {

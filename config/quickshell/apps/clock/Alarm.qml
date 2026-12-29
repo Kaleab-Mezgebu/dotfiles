@@ -7,6 +7,7 @@ import "../calendar/dates.js" as D
 Item {
     id: page
     property var win
+    readonly property var keys: [["Up  Down", "An hour later or earlier"], ["Left  Right", "Five minutes"], ["Space", "On or off"], ["Ctrl  N", "Another alarm"], ["Delete", "Remove it"]]
     property date now: new Date()
     property string here: ""                    // the alarm on show
     readonly property var list: kept.value?.list ?? []
@@ -92,7 +93,7 @@ Item {
             Label { text: ":"; color: "white"; font { pixelSize: 78; weight: Font.Light } leftPadding: 5; rightPadding: 5 }
             Part { id: mins; most: 59; value: Math.round(page.at) % 60; onPicked: v => page.set(Math.floor(Math.round(page.at) / 60) % 24 * 60 + v) }
         }
-        Label { anchors.horizontalCenter: parent.horizontalCenter; opacity: month.open ? 0 : 1; topPadding: 6; color: "white"; font { pixelSize: 16; weight: Font.Medium } text: page.it ? page.it.on ? "Rings " + page.until(Object.assign({}, page.it, { at: Math.round(page.at) })) : "Off" : "" }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; opacity: month.open ? 0 : 1; topPadding: 6; color: "white"; font { pixelSize: 15; weight: Font.Medium } text: page.it ? page.it.on ? "Rings " + page.until(Object.assign({}, page.it, { at: Math.round(page.at) })) : "Off" : "" }
         Item {
             anchors.horizontalCenter: parent.horizontalCenter; visible: !month.open; width: Math.max(130, name.implicitWidth + 40); height: 38
             Rectangle { anchors { fill: parent; topMargin: 6 } radius: 16; color: Qt.rgba(0, 0, 0, name.activeFocus ? 0.42 : nameOver.hovered ? 0.34 : 0.24) }
@@ -100,11 +101,11 @@ Item {
             TextInput {
                 id: name
                 anchors { fill: parent; topMargin: 6; leftMargin: 16; rightMargin: 16 } verticalAlignment: TextInput.AlignVCenter; horizontalAlignment: TextInput.AlignHCenter
-                color: "white"; clip: true; selectByMouse: true; maximumLength: 40; font { family: "Outfit"; pixelSize: 14 }
+                color: "white"; clip: true; selectByMouse: true; maximumLength: 40; font { family: "Outfit"; pixelSize: 13 }
                 text: page.it?.name ?? ""
                 onEditingFinished: if (page.it && text !== page.it.name) page.change(page.here, { name: text })
                 Keys.onPressed: event => { if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape].includes(event.key)) { page.win.focus(); event.accepted = true; } }
-                Label { visible: !name.text; anchors.centerIn: parent; text: "What for?"; color: "white"; opacity: 0.8; font.pixelSize: 14 }
+                Label { visible: !name.text; anchors.centerIn: parent; text: "What for?"; color: "white"; opacity: 0.8; font.pixelSize: 13 }
             }
         }
     }

@@ -147,6 +147,7 @@ bind("ALT + Tab", "Next window", function()
 end)
 bind(mainMod .. " + G", "Group windows as tabs", hl.dsp.group.toggle())
 bind(mainMod .. " + Tab", "Next tab in the group", hl.dsp.group.next())
+bind(mainMod .. " + SHIFT + Tab", "Previous tab in the group", hl.dsp.group.prev())
 
 local step = 60
 for _, move in ipairs({ { "left", -step, 0 }, { "right", step, 0 }, { "up", 0, -step }, { "down", 0, step } }) do

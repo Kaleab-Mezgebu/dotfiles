@@ -7,6 +7,8 @@ import "../weather/sky.js" as W
 Item {
     id: world
     property var win
+    readonly property var keys: [["Left  Right", "Half an hour back or on"], ["Space", "Back to now"], ["Any letter", "Add a city"]]
+    function more() { pick.open(); }
     property var places: []             // every town of the time zone list: { zone, name, land, lat, lon }
     property var hours: ({})            // zone -> minutes from UTC
     property real ahead: 0              // minutes you pulled the day by
@@ -49,8 +51,9 @@ Item {
     // ---- The map: pull the daylight ----
     ShaderEffect {
         id: map
-        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 14; rightMargin: 14 }
-        height: Math.min(width * 81 / 216, world.height - 178)
+        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 8; rightMargin: 8; topMargin: Math.max(0, (room - height) / 2) }
+        readonly property real room: world.height - 190       // it stands in the middle of what is free above the towns
+        height: Math.min(width * 81 / 216, room)
         property vector2d size: Qt.vector2d(width, height)
         property vector2d sun: Qt.vector2d(world.sun.lon, world.sun.dec)
         property color day: Kit.accent
@@ -107,9 +110,9 @@ Item {
     ListView {
         id: cards
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 18; rightMargin: 18; bottomMargin: 18 }
-        height: 112; spacing: 10; orientation: ListView.Horizontal; clip: true; boundsBehavior: Flickable.StopAtBounds
+        height: 118; spacing: 10; orientation: ListView.Horizontal; clip: true; boundsBehavior: Flickable.StopAtBounds
         model: world.chosen
-        readonly property real each: Math.max(150, (width - 74 - 10 * world.chosen.length) / Math.max(1, world.chosen.length))
+        readonly property real each: Math.max(150, (width + 10) / Math.max(1, world.chosen.length) - 10)
         delegate: Rectangle {
             id: card
             required property var modelData
@@ -118,25 +121,18 @@ Item {
             readonly property real alt: W.sun(world.view, modelData.lat, modelData.lon).alt
             readonly property int gap: (world.hours[modelData.zone] ?? 0) - (world.hours[Kit.zone] ?? -world.now.getTimezoneOffset())
             readonly property int days: Math.floor((world.view + (world.hours[modelData.zone] ?? 0) * 60000) / 864e5) - Math.floor((world.now.getTime() - world.now.getTimezoneOffset() * 60000) / 864e5)
-            width: cards.each; height: 112; radius: 16
+            width: cards.each; height: 118; radius: 16
             // As light as it is there
             color: Qt.tint(Kit.panel, Qt.alpha(Kit.accent, 0.05 + 0.17 * Math.max(0, Math.min(1, (alt + 0.1) / 0.5)))); border { width: 1; color: world.over === modelData.zone ? Qt.alpha(Kit.accent, 0.6) : Kit.hairline }
-            Label { x: 14; y: 12; width: parent.width - 44; text: card.modelData.name; font { pixelSize: 14; weight: Font.Medium } }
+            Label { x: 14; y: 14; width: parent.width - 44; text: card.modelData.name; font { pixelSize: 15; weight: Font.Medium } }
             Glyph { anchors { right: parent.right; rightMargin: 12 } y: 11; code: card.alt > 0 ? 0xf0599 : 0xf0594; color: card.alt > 0 ? "#ffcf8f" : Kit.muted; font.pixelSize: 17; visible: !tap.containsMouse }
-            Rolling { x: 13; y: 32; size: 32; still: Math.abs(world.ahead) > 0; text: world.hours[card.modelData.zone] === undefined ? "" : world.clock(card.t) }
-            Label { x: 14; y: 82; width: parent.width - 24; color: Kit.muted; font.pixelSize: 12; text: (card.days === 0 ? "Today" : card.days === 1 ? "Tomorrow" : card.days === -1 ? "Yesterday" : Math.abs(card.days) + " days " + (card.days > 0 ? "ahead" : "back")) + (card.gap ? ", " + (Math.abs(card.gap) % 60 ? (Math.abs(card.gap) / 60).toFixed(2).replace(/0+$/, "") : Math.abs(card.gap) / 60) + " h " + (card.gap > 0 ? "ahead" : "behind") : ", here") }
+            Rolling { x: 13; y: 35; size: 32; still: Math.abs(world.ahead) > 0; text: world.hours[card.modelData.zone] === undefined ? "" : world.clock(card.t) }
+            Label { x: 14; y: 87; width: parent.width - 24; color: Kit.muted; font.pixelSize: 12; text: (card.days === 0 ? "Today" : card.days === 1 ? "Tomorrow" : card.days === -1 ? "Yesterday" : Math.abs(card.days) + " days " + (card.days > 0 ? "ahead" : "back")) + (card.gap ? ", " + (Math.abs(card.gap) % 60 ? (Math.abs(card.gap) / 60).toFixed(2).replace(/0+$/, "") : Math.abs(card.gap) / 60) + " h " + (card.gap > 0 ? "ahead" : "behind") : ", here") }
             MouseArea { id: tap; anchors.fill: parent; hoverEnabled: true; onEntered: world.over = card.modelData.zone; onExited: world.over = "" }
             Pill { visible: tap.containsMouse || hovered; readonly property bool hovered: held; anchors { right: parent.right; top: parent.top; margins: 5 } width: 30; height: 30; quiet: true; icon: 0xf0156; activeFocusOnTab: false; onClicked: { let was = kept.value.list, n = card.modelData.name; kept.put({ list: was.filter(z => z !== card.modelData.zone) }); Kit.say(n + " removed", () => kept.put({ list: was })); } }
         }
-        footer: Item {
-            width: 74; height: 112
-            Rectangle {
-                x: world.chosen.length ? 10 : 0; width: 64; height: 112; radius: 16; color: Qt.alpha(Kit.ink, add.containsMouse ? 0.09 : 0.04)
-                Glyph { anchors.centerIn: parent; code: 0xf0415; color: Kit.muted; font.pixelSize: 22 }
-                Tap { id: add; onClicked: pick.open() }
-            }
-        }
     }
+    Pill { visible: !world.chosen.length; anchors.centerIn: cards; height: 38; icon: 0xf0415; text: "Add a city"; onClicked: pick.open() }
 
     // ---- Add a town ----
     Rectangle {
@@ -172,7 +168,7 @@ Item {
                         required property var modelData
                         required property int index
                         width: parent.width; height: 42; radius: 12; color: pick.at === index ? Qt.alpha(Kit.accent, 0.18) : "transparent"
-                        Label { id: town; x: 18; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.name; color: Kit.strong; font { pixelSize: 16; weight: Font.Medium } }
+                        Label { id: town; x: 18; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.name; color: Kit.strong; font { pixelSize: 15; weight: Font.Medium } }
                         Label { anchors { left: town.right; leftMargin: 10; verticalCenter: parent.verticalCenter } text: parent.modelData.land; color: Kit.muted }
                         Tap { onPositionChanged: pick.at = parent.index; onClicked: pick.take(parent.modelData) }
                     }

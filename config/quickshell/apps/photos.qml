@@ -119,14 +119,18 @@ ShellRoot {
         closing: () => root.empty()
         onCalled: what => root.look(what)
         head: [
-            Pill { visible: root.wall && root.list.length > 0 && win.window.width > 700; quiet: true; text: ({ new: "Newest", name: "By name", big: "Biggest" })[root.order]; icon: 0xf04ba; hint: "Another order"; activeFocusOnTab: false; onClicked: { root.hue = -1; root.order = ({ new: "name", name: "big", big: "new" })[root.order]; root.sift(); } },
-            Pill { visible: !root.mending && root.list.length > 0; ink: win.pen; quiet: true; icon: 0xf040a; hint: "Slideshow, P"; activeFocusOnTab: false; onClicked: show.begin() },
-            Pill { readonly property bool on: root.hearts.includes(root.it?.path); visible: !root.wall && !root.mending; ink: win.pen; quiet: true; icon: on ? 0xf02d1 : 0xf02d5; hint: on ? "No favourite, H" : "Favourite, H"; activeFocusOnTab: false; onClicked: root.heart([root.it.path]) },
-            Pill { visible: !root.wall && !root.mending; ink: win.pen; quiet: true; icon: 0xf03d8; hint: "Its colours, C"; activeFocusOnTab: false; onClicked: root.dripping = !root.dripping },
-            Pill { visible: !root.wall && !root.mending; ink: win.pen; quiet: true; icon: 0xf0e09; hint: root.worn === root.it?.path ? "Old theme back, T" : "Make it my theme, T"; activeFocusOnTab: false; onClicked: root.theme() },
-            Pill { visible: !root.wall && !root.mending && !stage.svg; ink: win.pen; quiet: true; icon: 0xf062e; hint: "Correct it, E"; activeFocusOnTab: false; onClicked: fix.begin() },
-            Pill { visible: !root.wall && !root.mending; ink: win.pen; quiet: true; icon: 0xf01b4; hint: "Throw away, Delete"; activeFocusOnTab: false; onClicked: root.bin() }
+            Pill { visible: root.wall && root.list.length > 0 && win.window.width > 700; quiet: true; text: ({ new: "Newest", name: "By name", big: "Biggest" })[root.order]; icon: 0xf04ba; hint: "Another order"; onClicked: { root.hue = -1; root.order = ({ new: "name", name: "big", big: "new" })[root.order]; root.sift(); } },
+            Pill { id: sieve; readonly property bool needed: root.wall && root.list.length + root.hue + 1 > 0 && win.window.width <= 760; visible: needed; quiet: !less.up && root.hue < 0; icon: 0xf0e0c; hint: less.up ? "" : "Colours and order"; onClicked: less.up = !less.up; onNeededChanged: if (!needed) less.up = false },
+            Pill { visible: !root.mending && root.list.length > 0; ink: win.pen; quiet: true; icon: 0xf040a; hint: "Slideshow, P"; onClicked: show.begin() },
+            Pill { readonly property bool on: root.hearts.includes(root.it?.path); visible: !root.wall && !root.mending; ink: win.pen; quiet: true; icon: on ? 0xf02d1 : 0xf02d5; hint: on ? "No favourite, H" : "Favourite, H"; onClicked: root.heart([root.it.path]) },
+            Pill { visible: !root.wall && !root.mending; ink: win.pen; quiet: true; icon: 0xf03d8; hint: "Its colours, C"; onClicked: root.dripping = !root.dripping },
+            Pill { visible: !root.wall && !root.mending; ink: win.pen; quiet: true; icon: 0xf0e09; hint: root.worn === root.it?.path ? "Old theme back, T" : "Make it my theme, T"; onClicked: root.theme() },
+            Pill { visible: !root.wall && !root.mending && !stage.svg; ink: win.pen; quiet: true; icon: 0xf062e; hint: "Correct it, E"; onClicked: fix.begin() },
+            Pill { visible: !root.wall && !root.mending; ink: win.pen; quiet: true; icon: 0xf01b4; hint: "Throw away, Delete"; onClicked: root.bin() }
         ]
+        keys: root.mending ? [["R", "Turn"], ["Enter", "Keep as a copy"]]
+            : root.wall ? [["Arrows", "Another picture"], ["Enter", "Open it"], ["X", "Choose several"], ["H", "Favourite"], ["P", "Slideshow"], ["Ctrl  F", "Search"], ["Ctrl  +  −", "Larger or smaller"], ["Ctrl  C", "Copy"], ["Delete", "Throw away"]]
+            : [["Left  Right", "Another picture"], ["+  −  0", "Closer, further, all of it"], ["C", "Its colours"], ["T", "Make it my theme"], ["E", "Correct it"], ["H", "Favourite"], ["P", "Slideshow"], ["Ctrl  C", "Copy"], ["Delete", "Throw away"]]
         onKey: event => {
             let c = event.modifiers & Qt.ControlModifier, k = event.key;
             if (show.on) show.key(event);
@@ -167,7 +171,7 @@ ShellRoot {
             Glyph { x: 13; anchors.verticalCenter: parent.verticalCenter; code: 0xf0349; color: Kit.muted; font.pixelSize: 15 }
             TextInput {
                 id: search
-                anchors { left: parent.left; leftMargin: 36; right: parent.right; rightMargin: 34; verticalCenter: parent.verticalCenter } color: Kit.strong; clip: true; selectByMouse: true; selectionColor: Qt.alpha(Kit.accent, 0.4); font { family: "Outfit"; pixelSize: 14 }
+                anchors { left: parent.left; leftMargin: 36; right: parent.right; rightMargin: 34; verticalCenter: parent.verticalCenter } color: Kit.strong; clip: true; selectByMouse: true; selectionColor: Qt.alpha(Kit.accent, 0.4); font { family: "Outfit"; pixelSize: 13 }
                 onTextEdited: root.sift()
                 Keys.onPressed: event => { if (event.key === Qt.Key_Escape) { text = ""; root.sift(); win.focus(); } else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Down, Qt.Key_Tab].includes(event.key)) win.focus(); else return; event.accepted = true; }
                 Label { visible: !search.text; text: "Name, folder or month"; color: Kit.muted }
@@ -193,25 +197,50 @@ ShellRoot {
                 }
             }
             // Find by colour
-            Row {
-                id: dots
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter } visible: win.window.width > 760; width: visible ? implicitWidth : 0
-                Repeater {
-                    model: root.colours
-                    Item {
-                        id: dot
-                        required property var modelData; required property int index
-                        readonly property bool on: root.hue === index
-                        width: 25; height: 30
-                        Rectangle { anchors.centerIn: parent; width: 24; height: 24; radius: 12; color: "transparent"; border { width: 2; color: dot.on ? Kit.strong : "transparent" } }
-                        Rectangle { anchors.centerIn: parent; width: dot.on ? 14 : dotOver.containsMouse ? 20 : 15; height: width; radius: width / 2; color: dot.modelData[1]; border { width: 1; color: Qt.alpha(Kit.ink, 0.28) } Behavior on width { NumberAnimation { duration: 180; easing { type: Easing.OutBack; overshoot: 2 } } } }
-                        Tap { id: dotOver; onClicked: { root.hue = dot.on ? -1 : dot.index; root.sift(); win.focus(); } }
-                        Timer { interval: 380; running: dotOver.containsMouse; onTriggered: Kit.point(dot, dot.modelData[0]) }
-                        Connections { target: dotOver; function onContainsMouseChanged() { if (!dotOver.containsMouse) Kit.unpoint(dot); } }
-                    }
+            Dots { id: dots; anchors { right: parent.right; verticalCenter: parent.verticalCenter } visible: win.window.width > 760; width: visible ? implicitWidth : 0 }
+        }
+        component Dots: Row {
+            id: row
+            // One stop for the Tab key; the arrows choose
+            activeFocusOnTab: visible
+            Keys.onPressed: event => {
+                let n = root.colours.length, k = event.key;
+                if (k === Qt.Key_Right) root.hue = (root.hue + 1) % n;
+                else if (k === Qt.Key_Left) root.hue = root.hue < 1 ? n - 1 : root.hue - 1;
+                else if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(k)) root.hue = -1;
+                else return;
+                root.sift(); event.accepted = true;
+            }
+            Repeater {
+                model: root.colours
+                Item {
+                    id: dot
+                    required property var modelData; required property int index
+                    readonly property bool on: root.hue === index
+                    width: 25; height: 30
+                    Rectangle { anchors.centerIn: parent; width: 24; height: 24; radius: 12; color: "transparent"; border { width: 2; color: dot.on ? Kit.strong : "transparent" } }
+                    Rectangle { anchors.centerIn: parent; width: dot.on ? 14 : dotOver.containsMouse ? 20 : 15; height: width; radius: width / 2; color: dot.modelData[1]; border { width: 1; color: Qt.alpha(Kit.ink, 0.28) } Behavior on width { NumberAnimation { duration: 180; easing { type: Easing.OutBack; overshoot: 2 } } } }
+                    Rectangle { visible: row.activeFocus && dot.index === Math.max(0, root.hue); anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: "transparent"; border { width: 1.5; color: Kit.accent } }
+                    Tap { id: dotOver; onClicked: { root.hue = dot.on ? -1 : dot.index; root.sift(); win.focus(); } }
+                    Timer { interval: 380; running: dotOver.containsMouse; onTriggered: Kit.point(dot, dot.modelData[0]) }
+                    Connections { target: dotOver; function onContainsMouseChanged() { if (!dotOver.containsMouse) Kit.unpoint(dot); } }
                 }
             }
         }
+        // In a small window the colours and the order live here
+        Rectangle {
+            id: less
+            property bool up: false
+            z: 40; anchors { right: parent.right; rightMargin: 14 } y: up ? 56 : 48; width: 288; height: 132; radius: 18
+            color: Qt.tint(Kit.bg, Qt.alpha(Kit.ink, 0.14)); border { width: 1; color: Qt.alpha(Kit.ink, 0.13) }
+            opacity: up && root.wall ? 1 : 0; visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 140 } } Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: wheel => wheel.accepted = true }
+            Label { x: 18; y: 13; text: "Colour"; color: Kit.muted }
+            Dots { x: 14; y: 32 }
+            Tabs { anchors.horizontalCenter: parent.horizontalCenter; y: 82; names: ["Newest", "By name", "Biggest"]; at: ["new", "name", "big"].indexOf(root.order); onPicked: i => { root.hue = -1; root.order = ["new", "name", "big"][i]; root.sift(); } }
+        }
+        MouseArea { z: 39; anchors { fill: parent; topMargin: 58 } visible: less.up; onPressed: { less.up = false; win.focus(); } }
         ListView {
             id: hang
             anchors { fill: parent; topMargin: 96; leftMargin: 14; rightMargin: 4 }
@@ -228,7 +257,7 @@ ShellRoot {
                 width: hang.width; height: r.head ? (index ? 50 : 34) : r.h + 8; z: has ? 2 : 1
                 Row {
                     visible: line.r.head !== undefined; anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 9 } spacing: 9
-                    Label { id: title; text: line.r.head ?? ""; color: Kit.strong; font { pixelSize: 16; weight: Font.DemiBold } }
+                    Label { id: title; text: line.r.head ?? ""; color: Kit.strong; font { pixelSize: 15; weight: Font.DemiBold } }
                     Label { anchors.baseline: title.baseline; text: line.r.n === 1 ? "1 picture" : (line.r.n ?? 0) + " pictures"; color: Kit.muted; font.pixelSize: 13 }
                 }
                 Repeater {
@@ -254,7 +283,7 @@ ShellRoot {
                         Column {
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 9 } visible: tile.on && parent.width > 90
                             Label { width: parent.width; text: tile.p?.name ?? ""; color: "white"; font { pixelSize: 13; weight: Font.DemiBold } }
-                            Label { width: parent.width; text: tile.p ? root.day(tile.p.time) + ", " + (tile.p.size > 1e6 ? (tile.p.size / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(tile.p.size / 1e3)) + " KB") : ""; color: "white"; opacity: 0.85; font.pixelSize: 12 }
+                            Label { width: parent.width; text: tile.p ? root.day(tile.p.time) + ", " + (tile.p.size > 1048576 ? (tile.p.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(tile.p.size / 1024)) + " KB") : ""; color: "white"; opacity: 0.85; font.pixelSize: 12 }
                         }
                         Tap {
                             id: over
@@ -275,7 +304,7 @@ ShellRoot {
         }
         Column {
             visible: root.wall && root.loaded && !root.list.length; anchors.centerIn: parent; spacing: 12
-            Label { anchors.horizontalCenter: parent.horizontalCenter; text: !root.all.length ? "No pictures in " + root.folder.replace(Kit.home, "~") : root.hue >= 0 && teacher.running ? "Still learning the colours of your pictures, " + root.learned + " so far" : root.album === "♥" ? "No favourites yet. Press H on a picture" : "Nothing like that here"; color: Kit.muted; font.pixelSize: 16 }
+            Label { anchors.horizontalCenter: parent.horizontalCenter; text: !root.all.length ? "No pictures in " + root.folder.replace(Kit.home, "~") : root.hue >= 0 && teacher.running ? "Still learning the colours of your pictures, " + root.learned + " so far" : root.album === "♥" ? "No favourites yet. Press H on a picture" : "Nothing like that here"; color: Kit.muted; font.pixelSize: 15 }
             Pill { visible: root.all.length > 0; anchors.horizontalCenter: parent.horizontalCenter; text: "Show all"; onClicked: { root.hue = -1; root.album = ""; search.text = ""; root.sift(); win.focus(); } }
         }
         // ---- What to do with the chosen ones ----
@@ -425,7 +454,7 @@ ShellRoot {
             }
             Rectangle { width: parent.width; height: 96; opacity: stage.zoomed ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } gradient: Gradient { GradientStop { position: 0; color: "#a0000000" } GradientStop { position: 1; color: "transparent" } } }
             Pill { x: 14; y: 13; visible: !root.mending; ink: "white"; quiet: true; icon: 0xf0141; text: "All"; activeFocusOnTab: false; onClicked: root.wallNow() }
-            Label { x: 88; y: 13; height: 32; verticalAlignment: Text.AlignVCenter; width: parent.width - 410; visible: !root.mending; color: "white"; font { pixelSize: 14; weight: Font.Medium } text: root.it?.name ?? "" }
+            Label { x: 88; y: 13; height: 32; verticalAlignment: Text.AlignVCenter; width: parent.width - 410; visible: !root.mending; color: "white"; font { pixelSize: 13; weight: Font.Medium } text: root.it?.name ?? "" }
             Label { x: 24; y: 13; height: 32; verticalAlignment: Text.AlignVCenter; visible: root.mending; color: "white"; font { pixelSize: 18; weight: Font.DemiBold } text: "Correct" }
 
             // ---- The others in the folder ----

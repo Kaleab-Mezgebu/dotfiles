@@ -12,6 +12,7 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFontDatabase>
+#include <QHeaderView>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QImageReader>
@@ -22,11 +23,13 @@
 #include <QLineEdit>
 #include <QMediaMetaData>
 #include <QMediaPlayer>
+#include <QMimeDatabase>
 #include <QMovie>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QProcess>
 #include <QScrollBar>
 #include <QStandardPaths>
@@ -37,11 +40,13 @@
 #include <QTextTable>
 #include <QThreadPool>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QVariantAnimation>
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <QWidget>
 #include <atomic>
+#include <functional>
 #include <memory>
 
 static QFont face(double size, int weight = QFont::Normal)
@@ -1187,27 +1192,131 @@ private:
     {
         away([=] {
             QProcess ask;
-            ask.start(QStringLiteral("bsdtar"), {QStringLiteral("-tf"), path});
+            ask.start(QStringLiteral("bsdtar"), {QStringLiteral("-tvf"), path});
             ask.waitForFinished(5000);
             const bool fine = ask.state() == QProcess::NotRunning && ask.exitCode() == 0;
             ask.kill();
             return fine ? QString::fromUtf8(ask.readAllStandardOutput()) : QString();
-        }, [this](const QString &names) {
-            if (names.trimmed().isEmpty())
+        }, [this](const QString &told) {
+            // Kind, links, owner, group, size, three words for the date, name
+            static const QRegularExpression line(QStringLiteral("^(.)\\S*\\s+\\d+\\s+\\S+\\s+\\S+\\s+(\\d+)\\s+\\S+\\s+\\S+\\s+\\S+\\s(.+)$"));
+            struct Thing { QString name; qint64 size; bool folder; };
+            QList<Thing> all;
+            qint64 sum = 0;
+            int files = 0;
+            for (const QString &l : told.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+                const auto m = line.match(l);
+                if (!m.hasMatch())
+                    continue;
+                Thing t{m.captured(3), m.captured(2).toLongLong(), m.captured(1) == QLatin1String("d")};
+                if (m.captured(1) == QLatin1String("l"))
+                    t.name = t.name.section(QStringLiteral(" -> "), 0, 0);
+                while (t.name.startsWith(QLatin1String("./")))
+                    t.name.remove(0, 2);
+                if (t.name.endsWith(QLatin1Char('/'))) {
+                    t.folder = true;
+                    t.name.chop(1);
+                }
+                if (t.name.isEmpty() || t.name.startsWith(QLatin1String("__MACOSX")))
+                    continue;
+                if (!t.folder) {
+                    sum += t.size;
+                    ++files;
+                }
+                all << t;
+            }
+            if (all.isEmpty())
                 return other();
-            auto *view = new QPlainTextEdit(this);
-            view->setReadOnly(true);
-            view->setLineWrapMode(QPlainTextEdit::NoWrap);
-            view->setFont(face(13.5));
-            view->setPlainText(names.trimmed());
+            auto *view = new QTreeWidget(this);
+            view->setColumnCount(2);
+            view->setHeaderHidden(true);
+            view->setRootIsDecorated(false);
+            view->setIndentation(26);
+            view->setIconSize(QSize(22, 22));
+            view->setUniformRowHeights(true);
+            view->setSelectionMode(QAbstractItemView::NoSelection);
+            view->setEditTriggers(QAbstractItemView::NoEditTriggers);
+            view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+            view->setFont(face(14));
             view->setFrameShape(QFrame::NoFrame);
-            view->setStyleSheet(QStringLiteral("QAbstractScrollArea { background: transparent; border: none; padding: 18px 14px 18px 22px; }"));
+            view->setStyleSheet(QStringLiteral("QTreeView { background: transparent; border: none; outline: none; padding: 14px 16px 14px 18px; } QTreeView::item { height: 32px; border: none; background: transparent; } QTreeView::branch { background: transparent; image: none; }"));
+            // Folders first, each with what is in it; a click opens one
+            static const QMimeDatabase kinds;
+            const QIcon folder = QIcon::fromTheme(QStringLiteral("folder"));
+            const QColor quiet = alpha(palette().color(QPalette::WindowText), 0.6);
+            QHash<QString, QTreeWidgetItem *> folders;
+            QHash<QTreeWidgetItem *, qint64> weight;
+            std::function<QTreeWidgetItem *(const QString &)> at = [&](const QString &name) -> QTreeWidgetItem * {
+                if (name.isEmpty())
+                    return view->invisibleRootItem();
+                if (auto *known = folders.value(name))
+                    return known;
+                const int cut = name.lastIndexOf(QLatin1Char('/'));
+                auto *item = new QTreeWidgetItem(at(cut < 0 ? QString() : name.left(cut)), {name.mid(cut + 1)}, 1);
+                item->setIcon(0, folder);
+                return folders[name] = item;
+            };
+            const int most = 3000;
+            int shown = 0;
+            for (const Thing &t : all) {
+                const int cut = t.name.lastIndexOf(QLatin1Char('/'));
+                if (t.folder) {
+                    if (folders.size() < most)
+                        at(t.name);
+                    continue;
+                }
+                if (++shown > most)
+                    continue;
+                auto *up = at(cut < 0 ? QString() : t.name.left(cut));
+                const QString name = t.name.mid(cut + 1);
+                auto *item = new QTreeWidgetItem(up, {name, bytes(t.size)});
+                const QMimeType kind = kinds.mimeTypeForFile(name, QMimeDatabase::MatchExtension);
+                item->setIcon(0, QIcon::fromTheme(kind.iconName(), QIcon::fromTheme(kind.genericIconName(), QIcon::fromTheme(QStringLiteral("text-x-generic")))));
+                for (auto *f = up; f && f != view->invisibleRootItem(); f = f->parent())
+                    weight[f] += t.size;
+            }
+            for (auto *f : std::as_const(folders))
+                f->setText(1, bytes(weight.value(f)));
+            QList<QTreeWidgetItem *> open{view->invisibleRootItem()};
+            while (!open.isEmpty()) {
+                auto *f = open.takeLast();
+                QList<QTreeWidgetItem *> in = f->takeChildren();
+                std::stable_sort(in.begin(), in.end(), [](auto *a, auto *b) { return a->type() != b->type() ? a->type() == 1 : a->text(0).localeAwareCompare(b->text(0)) < 0; });
+                f->addChildren(in);
+                for (auto *i : in) {
+                    i->setTextAlignment(1, int(Qt::AlignRight | Qt::AlignVCenter));
+                    i->setForeground(1, quiet);
+                    if (i->type() == 1)
+                        open << i;
+                }
+            }
+            if (shown > most)
+                (new QTreeWidgetItem(view, {QStringLiteral("and %1 more").arg(QLocale().toString(shown - most))}))->setForeground(0, quiet);
+            // Few files, or one folder around everything: you see what is in it at once
+            if (all.size() <= 40)
+                view->expandAll();
+            else if (view->topLevelItemCount() == 1)
+                view->topLevelItem(0)->setExpanded(true);
+            view->header()->setStretchLastSection(false);
+            view->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+            view->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+            auto fit = [this, view] {
+                int rows = 0;
+                for (auto *i = view->topLevelItem(0); i && rows < 60; i = view->itemBelow(i))
+                    ++rows;
+                m_wanted = QSizeF(520, rows * 32 + 30);
+            };
+            connect(view, &QTreeWidget::itemClicked, this, [this, fit](QTreeWidgetItem *i) {
+                i->setExpanded(!i->isExpanded());
+                fit();
+                place();
+                update();
+            });
             view->installEventFilter(this);
             view->setFocusProxy(this);
-            const int n = names.trimmed().count(QLatin1Char('\n')) + 1;
-            m_extra = n == 1 ? QStringLiteral("1 file inside") : QLocale().toString(n) + QStringLiteral(" files inside");
-            m_wanted = QSizeF(520, qMax(160, n * view->fontMetrics().lineSpacing() + 56));
+            m_extra = (files == 1 ? QStringLiteral("1 file") : QLocale().toString(files) + QStringLiteral(" files")) + QStringLiteral(" inside, ") + bytes(sum);
             m_page = view;
+            fit();
             place();
             view->setVisible(m_t >= 1);
             update();

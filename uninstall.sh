@@ -16,7 +16,7 @@ generated=(
     .config/hypr/theme-colors.lua .config/waybar/colors.css .config/rofi/colors.rasi .config/kitty/theme.conf
     .config/dunst/dunstrc.d/90-theme.conf .config/btop/themes/wallpaper.theme
     .config/theme/{current.json,spotify.json,wallpaper.tdesktop-theme,__pycache__} .config/quickshell/{movies,settings,theme-switcher,apps/clock,apps/photos,apps/recorder}/__pycache__
-    .local/lib/qt6/files-{look,peek}.so .local/lib/qt6/plugins/{generic/libwallpaper.so,kf6/overlayicon/songs.so} .local/share/icons/{wallpaper-files,Calm-Apps}
+    .local/lib/qt6/files-{look,peek}.so .local/lib/qt6/plugins/{generic/libwallpaper.so,kf6/overlayicon/songs.so} .local/share/icons/{wallpaper-files,Calm-Apps} .local/share/icons/hicolor/scalable/apps/desktop-{calculator,clock,weather,notes,calendar,photos,recorder,camera,settings,files,shortcuts,away}.svg
     .local/share/color-schemes/Wallpaper.colors .local/share/libgedit-gtksourceview-300/styles/wallpaper.xml
     .local/share/org.kde.syntax-highlighting/themes/wallpaper.theme .local/share/onlyoffice/desktopeditors/uithemes/wallpaper.json
     .local/share/themes/Wallpaper-{1,2} .cache/theme-switcher .config/away .local/state/{notifications,screen-time,clipboard-times}

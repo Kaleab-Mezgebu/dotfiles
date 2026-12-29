@@ -193,7 +193,7 @@ Press `Super` + `I`, or open *Settings* from the app launcher. Changes show at o
 
 ## Apps
 
-Open them from the launcher. They take the colours of your theme, and what you throw away comes back with *Undo*.
+Open them from the launcher. They take the colours of your theme, and what you throw away comes back with *Undo*. `F1` shows the keys of the app you are in.
 
 | App | What it does |
 | --- | --- |
@@ -283,7 +283,7 @@ Your changes are kept in `~/.config/hypr/shortcuts.conf`, which the installer ne
 | `Super` + `Shift` + `F` | Fullscreen |
 | `Super` + `Ctrl` + `F` | Maximize, keeping the bar |
 | `Alt` + `Tab` | Next window |
-| `Super` + `G`, then `Super` + `Tab` | Group windows as tabs, next tab |
+| `Super` + `G`, then `Super` + `Tab` | Group windows as tabs, next tab. With `Shift`: the one before |
 | `Super` + `1`–`0` | Go to workspace 1–10 |
 | `Super` + `Shift` + `1`–`0` | Move window to workspace 1–10 |
 | `Super` + scroll, or three fingers sideways | Previous / next workspace |

@@ -21,7 +21,7 @@ ShellRoot {
     onOpenChanged: if (open?.id !== "draft") fresh = null
     readonly property bool roomy: win.window.width >= 980
     // Colours for plans, as bright as the colour of the theme
-    readonly property var tones: { let a = Kit.accent, s = Math.max(0.42, Math.min(0.8, a.hslSaturation + 0.1)), l = a.hslLightness; return [a].concat([0.02, 0.115, 0.46, 0.585, 0.78].map(h => Qt.hsla(h, s, l, 1))); }
+    readonly property var tones: When.tones(Kit.accent)
     function tone(e) { return tones[e?.tint ?? 0] ?? Kit.accent; }
     function begin(d, start, end) {             // a new plan at the side
         if (start === undefined) { let n = new Date(), h = D.same(d, today) ? Math.min(22, n.getHours() + 1) : 9; start = h * 60; end = start + 60; }
@@ -30,13 +30,13 @@ ShellRoot {
     function look(e, d) { day = d; open = { id: e.id, day: When.iso(d) }; side.fill(false); }
     function edit(what) { if (open?.id === "draft") { fresh = Object.assign({}, fresh, what); if (what.day) day = When.day(what.day); } else if (open) { change(open.id, what); if (what.day) { day = When.day(what.day); open = { id: open.id, day: what.day }; } } }
     function finish() { if (fresh) { let e = Object.assign({}, fresh, { id: "e" + Date.now(), name: fresh.name.trim() || "Plan" }); open = null; save(events.concat([e]), e.name + ", " + say(e)); } else { if (shown && !shown.name.trim()) change(shown.id, { name: "Plan" }); open = null; } win.focus(); }
-    // The next times something happens
-    function coming(max) { let out = []; for (let k = 0; k < 90 && out.length < max; k++) { let d = D.day(today.getFullYear(), today.getMonth(), today.getDate() + k); for (let e of events.filter(e => When.on(e, d)).sort((a, b) => (a.start ?? -1) - (b.start ?? -1))) if (out.length < max && (k > 0 || e.start !== null && e.start > clock.getHours() * 60 + clock.getMinutes()) && !out.some(o => o.e.id === e.id)) out.push({ e: e, d: d }); } return out; }
+    // The next times something happens. The day you are at has its own list above
+    function coming(max) { let out = []; for (let k = 0; k < 90 && out.length < max; k++) { let d = D.day(today.getFullYear(), today.getMonth(), today.getDate() + k); if (D.same(d, day)) continue; for (let e of events.filter(e => When.on(e, d)).sort((a, b) => (a.start ?? -1) - (b.start ?? -1))) if (out.length < max && (k > 0 || e.start !== null && e.start > clock.getHours() * 60 + clock.getMinutes()) && !out.some(o => o.e.id === e.id)) out.push({ e: e, d: d }); } return out; }
     function soonIs(d, e) { let n = D.number(d) - D.number(today); if (n === 0 && e.start !== null) { let m = e.start - clock.getHours() * 60 - clock.getMinutes(); return m < 60 ? "in " + m + " min" : "in " + Math.round(m / 60) + " h"; } return n === 0 ? "today" : n === 1 ? "tomorrow" : "in " + n + " days"; }
     function hunt(q) { q = q.trim().toLowerCase(); if (!q) return []; let out = []; for (let e of events) { if (!((e.name + " " + (e.note ?? "")).toLowerCase().includes(q))) continue; let d = When.day(e.day); if (e.again && D.number(d) < D.number(today)) for (let k = 0; k < 370; k++) { let x = D.day(today.getFullYear(), today.getMonth(), today.getDate() + k); if (When.on(e, x)) { d = x; break; } } out.push({ e: e, d: d }); } return out.sort((a, b) => Math.abs(D.number(a.d) - D.number(today)) - Math.abs(D.number(b.d) - D.number(today))).slice(0, 40); }
     // The forecast the Weather app already has: which day, how warm, what kind
     Store { id: sky; name: "weather" }
-    readonly property var weather: { let out = {}, l = sky.value?.last; if (!l?.h || Date.now() - (sky.value.got ?? 0) > 3 * 864e5) return out; let warm = sky.value.unit ? sky.value.unit === "f" : Qt.locale().measurementSystem === Locale.ImperialUSSystem; for (let i = 0; i < l.h.time.length; i++) { let t = l.h.temperature_2m[i]; if (t === null) continue; let d = new Date((l.h.time[i] + l.offset) * 1000), k = d.toISOString().slice(0, 10), o = out[k] ?? (out[k] = { high: -99, low: 99, codes: [] }); if (warm) t = t * 1.8 + 32; o.high = Math.max(o.high, t); o.low = Math.min(o.low, t); let h = d.getUTCHours(); if (h >= 9 && h <= 18) o.codes.push(W.kind(l.h.weather_code[i] ?? 0)); } for (let k in out) { let c = out[k].codes; out[k].kind = ["storm", "snow", "rain"].find(x => c.filter(y => y === x).length >= 2) ?? c.sort((a, b) => c.filter(y => y === b).length - c.filter(y => y === a).length)[0] ?? "cloud"; } return out; }
+    readonly property var weather: { let out = {}, l = sky.value?.last; if (!l?.h || Date.now() - (sky.value.got ?? 0) > 3 * 864e5) return out; let warm = W.warm(sky.value, Qt.locale().measurementSystem === Locale.ImperialUSSystem); for (let i = 0; i < l.h.time.length; i++) { let t = l.h.temperature_2m[i]; if (t === null) continue; let d = new Date((l.h.time[i] + l.offset) * 1000), k = d.toISOString().slice(0, 10), o = out[k] ?? (out[k] = { high: -99, low: 99, codes: [] }); if (warm) t = t * 1.8 + 32; o.high = Math.max(o.high, t); o.low = Math.min(o.low, t); let h = d.getUTCHours(); if (h >= 9 && h <= 18) o.codes.push(W.kind(l.h.weather_code[i] ?? 0)); } for (let k in out) { let c = out[k].codes; out[k].kind = ["storm", "snow", "rain"].find(x => c.filter(y => y === x).length >= 2) ?? c.sort((a, b) => c.filter(y => y === b).length - c.filter(y => y === a).length)[0] ?? "cloud"; } return out; }
     function weatherGlyph(kind) { return ({ storm: 0xf0593, snow: 0xf0598, rain: 0xf0597, fog: 0xf0591, clear: 0xf0599, sun: 0xf0599, sunny: 0xf0599, part: 0xf0595, partly: 0xf0595 })[kind] ?? 0xf0590; }
     readonly property var dayNames: "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ")
     readonly property var monthNames: "January February March April May June July August September October November December".split(" ")
@@ -79,12 +79,13 @@ ShellRoot {
         closing: () => { if (soon.running) root.plan(); }
         onCalled: what => { if (/^\d{4}-\d\d-\d\d$/.test(what)) { root.day = When.day(what); root.level = 2; } else words.text = what; }
         head: [
-            Pill { strong: true; text: "New plan"; icon: 0xf0415; hint: "Ctrl + N"; activeFocusOnTab: false; onClicked: root.begin(root.day) },
-            Pill { quiet: true; icon: 0xf0349; hint: "Find a plan, Ctrl + F"; activeFocusOnTab: false; onClicked: side.search() },
-            Pill { visible: !D.same(root.day, root.today) || root.level === 0 && root.day.getFullYear() !== root.today.getFullYear(); text: "Today"; activeFocusOnTab: false; onClicked: { root.day = root.today; } },
-            Pill { quiet: true; icon: 0xf0141; hint: "Earlier"; activeFocusOnTab: false; onClicked: root.step(-1) },
-            Pill { quiet: true; icon: 0xf0142; hint: "Later"; activeFocusOnTab: false; onClicked: root.step(1) }
+            Pill { strong: true; text: "New plan"; icon: 0xf0415; hint: "Ctrl + N"; onClicked: root.begin(root.day) },
+            Pill { quiet: true; icon: 0xf0349; hint: "Find a plan, Ctrl + F"; onClicked: side.search() },
+            Pill { visible: !D.same(root.day, root.today) || root.level === 0 && root.day.getFullYear() !== root.today.getFullYear(); text: "Today"; onClicked: { root.day = root.today; } },
+            Pill { quiet: true; icon: 0xf0141; hint: "Earlier"; onClicked: root.step(-1) },
+            Pill { quiet: true; icon: 0xf0142; hint: "Later"; onClicked: root.step(1) }
         ]
+        keys: [["Ctrl  N", "New plan"], ["Any letter", "Write a plan"], ["Arrows", "Another day"], ["Page Down", "Next month, week or year"], ["Home", "Today"], ["Enter", "Closer: year, month, week"], ["Backspace", "Further away"], ["Ctrl  F", "Find a plan"], ["Delete", "Remove the open plan"]]
         onKey: event => {
             let c = event.modifiers & Qt.ControlModifier;
             if (event.key === Qt.Key_Escape && side.hunting) side.stop();
@@ -109,8 +110,8 @@ ShellRoot {
         // ---- Where you are ----
         Row {
             x: 24; y: 14; spacing: 12; height: 32
-            Label { anchors.verticalCenter: parent.verticalCenter; color: Kit.strong; font { pixelSize: 21; weight: Font.DemiBold } text: root.level === 0 ? root.day.getFullYear() : root.monthNames[root.day.getMonth()] + " " + root.day.getFullYear() }
-            Label { anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: 2 } visible: Kit.ethiopian && win.window.width > 1100; color: Kit.muted; font.pixelSize: 14; text: { let a = D.ethiopian(root.level === 2 ? root.monday(root.day) : D.day(root.day.getFullYear(), root.level === 0 ? 0 : root.day.getMonth(), 1)).split(" "), z = D.ethiopian(root.level === 0 ? D.day(root.day.getFullYear(), 11, 31) : root.level === 1 ? D.day(root.day.getFullYear(), root.day.getMonth() + 1, 0) : D.day(root.day.getFullYear(), root.day.getMonth(), root.monday(root.day).getDate() + 6)).split(" "); return root.level === 0 ? a[2] + " and " + z[2] : a[1] === z[1] ? a[1] + " " + a[2] : a[1] + " and " + z[1] + " " + z[2]; } }
+            Label { anchors.verticalCenter: parent.verticalCenter; color: Kit.strong; font { pixelSize: 20; weight: Font.DemiBold } text: root.level === 0 ? root.day.getFullYear() : root.monthNames[root.day.getMonth()] + " " + root.day.getFullYear() }
+            Label { anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: 2 } visible: Kit.ethiopian && win.window.width > 1100; color: Kit.muted; font.pixelSize: 13; text: { let a = D.ethiopian(root.level === 2 ? root.monday(root.day) : D.day(root.day.getFullYear(), root.level === 0 ? 0 : root.day.getMonth(), 1)).split(" "), z = D.ethiopian(root.level === 0 ? D.day(root.day.getFullYear(), 11, 31) : root.level === 1 ? D.day(root.day.getFullYear(), root.day.getMonth() + 1, 0) : D.day(root.day.getFullYear(), root.day.getMonth(), root.monday(root.day).getDate() + 6)).split(" "); return root.level === 0 ? a[2] + " and " + z[2] : a[1] === z[1] ? a[1] + " " + a[2] : a[1] + " and " + z[1] + " " + z[2]; } }
         }
         Tabs { anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: root.roomy ? -40 : 0; y: 12; names: ["Year", "Month", "Week"]; at: root.level; onPicked: i => { root.zoom(i); win.focus(); } }
 
@@ -161,7 +162,7 @@ ShellRoot {
                         readonly property bool on: root.day.getMonth() === index
                         x: index % 4 * year.cw; y: Math.floor(index / 4) * year.ch; width: year.cw; height: year.ch
                         Rectangle { anchors { fill: parent; margins: 3 } radius: 14; color: Qt.alpha(Kit.ink, over.containsMouse ? 0.07 : mini.on ? 0.04 : 0); Behavior on color { ColorAnimation { duration: 120 } } }
-                        Label { x: 16; y: 9; text: root.monthNames[mini.index]; color: mini.index === root.today.getMonth() && root.day.getFullYear() === root.today.getFullYear() ? Kit.accent : Kit.strong; font { pixelSize: 14; weight: Font.DemiBold } }
+                        Label { x: 16; y: 9; text: root.monthNames[mini.index]; color: mini.index === root.today.getMonth() && root.day.getFullYear() === root.today.getFullYear() ? Kit.accent : Kit.strong; font { pixelSize: 13; weight: Font.DemiBold } }
                         Grid {
                             x: 12; y: 31; columns: 7
                             readonly property real w: (mini.width - 24) / 7
@@ -213,7 +214,7 @@ ShellRoot {
                         border { width: picked ? 1.5 : 0; color: Qt.alpha(Kit.accent, 0.55) }
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Rectangle { visible: cell.now; x: 6; y: 5; width: 24; height: 24; radius: 12; color: Kit.accent }
-                        Label { x: 6; y: 5; width: 24; height: 24; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: cell.d.getDate(); color: cell.now ? Kit.bg : cell.mine ? Kit.strong : Kit.muted; opacity: cell.mine ? 1 : 0.7; font { pixelSize: 14; weight: cell.now ? Font.DemiBold : Font.Medium } }
+                        Label { x: 6; y: 5; width: 24; height: 24; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: cell.d.getDate(); color: cell.now ? Kit.bg : cell.mine ? Kit.strong : Kit.muted; opacity: cell.mine ? 1 : 0.7; font { pixelSize: 13; weight: cell.now ? Font.DemiBold : Font.Medium } }
                         Label { visible: Kit.ethiopian; anchors { right: parent.right; rightMargin: 9 } y: 9; color: Kit.muted; opacity: cell.mine ? 0.9 : 0.55; font.pixelSize: 12; text: { let p = D.ethiopian(cell.d).split(" "); return p[0] === "1" ? p[1].slice(0, 3) + " 1" : p[0]; } }
                         Tap { id: over; cursorShape: Qt.ArrowCursor; onClicked: { root.open = null; root.day = cell.d; win.focus(); } onDoubleClicked: root.begin(cell.d) }
                         // A plan for this day
@@ -276,7 +277,7 @@ ShellRoot {
                         Rectangle { anchors { fill: parent; leftMargin: 2; rightMargin: 2 } radius: 12; color: Qt.alpha(col.now ? Kit.accent : Kit.ink, col.now ? 0.07 : D.same(col.d, root.day) ? 0.045 : 0.02) }
                         Label { anchors.horizontalCenter: parent.horizontalCenter; y: 5; text: root.dayNames[col.d.getDay()].slice(0, 3) + (Kit.ethiopian ? "  " + D.ethiopian(col.d).split(" ")[0] : ""); color: Kit.muted; font.pixelSize: 12 }
                         Glyph { readonly property var w: root.weather[When.iso(col.d)] ?? null; visible: w !== null && col.width > 74; anchors { right: parent.right; rightMargin: 9 } y: 26; code: root.weatherGlyph(w?.kind); color: Kit.muted; font.pixelSize: 16 }
-                        Label { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: col.d.getDate(); color: col.now ? Kit.accent : Kit.strong; font { pixelSize: 21; weight: Font.DemiBold } }
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: col.d.getDate(); color: col.now ? Kit.accent : Kit.strong; font { pixelSize: 20; weight: Font.DemiBold } }
                         // Empty time: pull a new plan there
                         MouseArea {
                             id: empty
@@ -346,7 +347,7 @@ ShellRoot {
                 property var p; property date d; property string at
                 width: parent?.width ?? 0; height: 46; radius: 11; color: Qt.alpha(Kit.ink, lineOver.containsMouse ? 0.07 : 0)
                 Rectangle { x: 8; y: 9; width: 4; height: 28; radius: 2; color: root.tone(line.p) }
-                Label { x: 22; y: 5; width: parent.width - 32; text: line.p?.name || "Plan"; color: Kit.strong; font { pixelSize: 14; weight: Font.Medium } }
+                Label { x: 22; y: 5; width: parent.width - 32; text: line.p?.name || "Plan"; color: Kit.strong; font { pixelSize: 13; weight: Font.Medium } }
                 Label { x: 22; y: 25; width: parent.width - 32; text: line.at + (line.p?.note ? "    " + line.p.note.split("\n")[0] : ""); color: Kit.muted; font.pixelSize: 12 }
                 Tap { id: lineOver; onClicked: root.look(line.p, line.d) }
             }
@@ -369,7 +370,6 @@ ShellRoot {
                     Item { width: 1; height: 8 }
                     Repeater { model: root.on(root.day).filter(e => e.id !== "draft"); Line { required property var modelData; p: modelData; d: root.day; at: modelData.start === null ? "All day" : When.clock(modelData.start) + " to " + When.clock(modelData.end) } }
                     Label { visible: !root.on(root.day).length; text: "Nothing planned"; color: Kit.muted; topPadding: 4; bottomPadding: 8 }
-                    Pill { text: "Add a plan"; icon: 0xf0415; onClicked: root.begin(root.day) }
                     Item { width: 1; height: 16 }
                     Head { visible: next.count > 0; text: "Coming up"; bottomPadding: 2 }
                     Repeater { id: next; model: root.coming(5); Line { required property var modelData; p: modelData.e; d: modelData.d; at: { let s = root.soonIs(modelData.d, modelData.e); return s[0].toUpperCase() + s.slice(1) + (modelData.e.start !== null ? ", " + When.clock(modelData.e.start) : ""); } } }
@@ -382,7 +382,7 @@ ShellRoot {
                 Rectangle {
                     width: parent.width; height: 38; radius: 19; color: Qt.alpha(Kit.ink, 0.08); border { width: 1; color: find.activeFocus ? Qt.alpha(Kit.accent, 0.6) : "transparent" }
                     Glyph { x: 13; anchors.verticalCenter: parent.verticalCenter; code: 0xf0349; color: Kit.muted; font.pixelSize: 16 }
-                    TextInput { id: find; anchors { left: parent.left; leftMargin: 38; right: parent.right; rightMargin: 36; verticalCenter: parent.verticalCenter } color: Kit.strong; clip: true; selectByMouse: true; font { family: "Outfit"; pixelSize: 14 } Label { visible: !find.text; text: "Find a plan"; color: Kit.muted } Keys.onPressed: event => { if (event.key === Qt.Key_Escape) side.stop(); else if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key)) { let f = found.model[0]; if (f) root.look(f.e, f.d); } else return; event.accepted = true; } }
+                    TextInput { id: find; anchors { left: parent.left; leftMargin: 38; right: parent.right; rightMargin: 36; verticalCenter: parent.verticalCenter } color: Kit.strong; clip: true; selectByMouse: true; font { family: "Outfit"; pixelSize: 13 } Label { visible: !find.text; text: "Find a plan"; color: Kit.muted } Keys.onPressed: event => { if (event.key === Qt.Key_Escape) side.stop(); else if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key)) { let f = found.model[0]; if (f) root.look(f.e, f.d); } else return; event.accepted = true; } }
                     Pill { anchors { right: parent.right; rightMargin: 3; verticalCenter: parent.verticalCenter } quiet: true; icon: 0xf0156; onClicked: side.stop() }
                 }
                 Label { visible: find.text.trim() !== "" && !found.count; x: 8; text: "No plan with that"; color: Kit.muted }
@@ -402,10 +402,10 @@ ShellRoot {
                         width: parent.width; height: 42; radius: 12; color: Qt.alpha(Kit.ink, 0.07); border { width: 1.5; color: name.activeFocus ? Qt.alpha(Kit.accent, 0.7) : "transparent" }
                         TextInput {
                             id: name
-                            anchors { fill: parent; leftMargin: 13; rightMargin: 13 } verticalAlignment: TextInput.AlignVCenter; color: Kit.strong; clip: true; selectByMouse: true; selectionColor: Qt.alpha(Kit.accent, 0.4); font { family: "Outfit"; pixelSize: 16; weight: Font.DemiBold }
+                            anchors { fill: parent; leftMargin: 13; rightMargin: 13 } verticalAlignment: TextInput.AlignVCenter; color: Kit.strong; clip: true; selectByMouse: true; selectionColor: Qt.alpha(Kit.accent, 0.4); font { family: "Outfit"; pixelSize: 15; weight: Font.DemiBold }
                             onTextEdited: root.edit({ name: text })
                             Keys.onPressed: event => { if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key)) root.finish(); else if (event.key === Qt.Key_Escape) { root.open = null; win.focus(); } else return; event.accepted = true; }
-                            Label { visible: !name.text; anchors.verticalCenter: parent.verticalCenter; text: "What is it?"; color: Kit.muted; font.pixelSize: 16 }
+                            Label { visible: !name.text; anchors.verticalCenter: parent.verticalCenter; text: "What is it?"; color: Kit.muted; font.pixelSize: 15 }
                         }
                     }
                     Gap { }
@@ -415,7 +415,7 @@ ShellRoot {
                         Glyph { x: 13; anchors.verticalCenter: parent.verticalCenter; code: 0xf00ed; color: Kit.accent; font.pixelSize: 17 }
                         Label { x: 40; width: parent.width - 66; anchors.verticalCenter: parent.verticalCenter; color: Kit.strong; font.weight: Font.Medium; text: { if (!side.was) return ""; let d = When.day(side.was.day); return root.dayNames[d.getDay()] + " " + d.getDate() + " " + root.monthNames[d.getMonth()] + (d.getFullYear() !== root.today.getFullYear() ? " " + d.getFullYear() : ""); } }
                         Glyph { anchors { right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter } code: side.picking ? 0xf0143 : 0xf0140; color: Kit.muted; font.pixelSize: 17 }
-                        Tap { id: dayOver; onClicked: side.picking = !side.picking }
+                        Tap { id: dayOver; stop: true; round: 12; onGo: side.picking = !side.picking }
                     }
                     Days { visible: side.picking; width: parent.width; today: root.today; day: side.was ? When.day(side.was.day) : root.today; busy: d => root.events.some(e => When.on(e, d)); onPicked: d => { side.picking = false; root.edit({ day: When.iso(d) }); } }
                     Gap { }
@@ -439,11 +439,11 @@ ShellRoot {
                             function from(v) { let l = b - a; v = Math.max(0, Math.min(1425, v)); root.edit({ start: v, end: Math.min(1440, v + l) }); }
                             function to(v) { root.edit(v > a ? { end: Math.min(1440, v) } : { end: v, start: Math.max(0, v - (b - a)) }); }
                             component N: Spin { size: 25; anchors.verticalCenter: parent.verticalCenter }
-                            component T: Label { anchors.verticalCenter: parent.verticalCenter; color: Kit.muted; font.pixelSize: 22; leftPadding: 7; rightPadding: 7 }
+                            component T: Label { anchors.verticalCenter: parent.verticalCenter; color: Kit.muted; font.pixelSize: 20; leftPadding: 7; rightPadding: 7 }
                             N { most: 23; value: Math.floor(times.a / 60); next: am; onPicked: v => times.from(v * 60 + times.a % 60) }
                             T { text: ":" }
                             N { id: am; step: 5; value: times.a % 60; next: bh; onPicked: v => times.from(Math.floor(times.a / 60) * 60 + v) }
-                            T { text: "to"; font.pixelSize: 14; leftPadding: 16; rightPadding: 16 }
+                            T { text: "to"; font.pixelSize: 13; leftPadding: 16; rightPadding: 16 }
                             N { id: bh; most: 23; value: Math.floor(times.b / 60) % 24; next: bm; onPicked: v => times.to((v || (times.b % 60 ? 0 : 24)) * 60 + times.b % 60) }
                             T { text: ":" }
                             N { id: bm; step: 5; value: times.b % 60; onPicked: v => times.to(Math.floor(times.b / 60) * 60 + v) }
@@ -463,7 +463,7 @@ ShellRoot {
                     Head { text: "Note" }
                     Rectangle {
                         width: parent.width; height: Math.max(58, note.contentHeight + 22); radius: 12; color: Qt.alpha(Kit.ink, 0.07); border { width: 1.5; color: note.activeFocus ? Qt.alpha(Kit.accent, 0.7) : "transparent" }
-                        TextEdit { id: note; anchors { fill: parent; margins: 11 } color: Kit.ink; wrapMode: TextEdit.Wrap; selectByMouse: true; selectionColor: Qt.alpha(Kit.accent, 0.4); font { family: "Outfit"; pixelSize: 14 } onTextChanged: if (activeFocus) root.edit({ note: text }); Keys.onPressed: event => { if (event.key === Qt.Key_Escape) { win.focus(); event.accepted = true; } } Label { visible: !note.text; text: "Place, link or anything else"; color: Kit.muted } }
+                        TextEdit { id: note; anchors { fill: parent; margins: 11 } color: Kit.ink; wrapMode: TextEdit.Wrap; selectByMouse: true; selectionColor: Qt.alpha(Kit.accent, 0.4); font { family: "Outfit"; pixelSize: 13 } onTextChanged: if (activeFocus) root.edit({ note: text }); Keys.onPressed: event => { if (event.key === Qt.Key_Escape) { win.focus(); event.accepted = true; } } Label { visible: !note.text; text: "Place, link or anything else"; color: Kit.muted } }
                     }
                     Pill { readonly property string link: (side.was?.note ?? "").match(/https?:\/\/\S+/)?.[0] ?? ""; visible: link !== ""; text: "Open the link"; icon: 0xf03cc; onClicked: Qt.openUrlExternally(link) }
                 }
@@ -487,18 +487,18 @@ ShellRoot {
             TextInput {
                 id: words
                 anchors { left: parent.left; leftMargin: 44; right: answer.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                color: Kit.strong; clip: true; selectByMouse: true; selectionColor: Qt.alpha(Kit.accent, 0.4); font { family: "Outfit"; pixelSize: 16 }
+                color: Kit.strong; clip: true; selectByMouse: true; selectionColor: Qt.alpha(Kit.accent, 0.4); font { family: "Outfit"; pixelSize: 15 }
                 // The calendar follows what you write
                 onTextChanged: { if (text) root.open = null; follow(); }
                 function follow() { if (root.draft?.found && !travel.running) { let d = When.day(root.draft.day); if (!D.same(d, root.day)) root.day = d; } }
-                Label { visible: !words.text; text: "Or just write it: Lunch with Sara friday 13:00"; color: Kit.muted; font.pixelSize: 16 }
+                Label { visible: !words.text; text: "Or just write it: Lunch with Sara friday 13:00"; color: Kit.muted; font.pixelSize: 15 }
                 Keys.onPressed: event => { if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.add(); else if (event.key === Qt.Key_Escape) { if (text) { text = ""; root.day = root.today; } else win.focus(); } else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_Z && Kit.back) Kit.undo(); else return; event.accepted = true; }
             }
             Row {
                 id: answer
                 anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                 spacing: 12; visible: words.text !== "" && root.draft !== null
-                Label { anchors.verticalCenter: parent.verticalCenter; color: Kit.accent; font { pixelSize: 14; weight: Font.Medium } text: { if (!root.draft) return ""; let s = root.say(root.draft); return s[0].toUpperCase() + s.slice(1); } }
+                Label { anchors.verticalCenter: parent.verticalCenter; color: Kit.accent; font { pixelSize: 13; weight: Font.Medium } text: { if (!root.draft) return ""; let s = root.say(root.draft); return s[0].toUpperCase() + s.slice(1); } }
                 Pill { strong: true; text: "Add"; onClicked: { root.add(); words.forceActiveFocus(); } }
             }
         }

@@ -10,7 +10,7 @@ import "kit/sums.js" as Sums
 ShellRoot {
     id: root
     readonly property string helper: Kit.here + "notes/notes.py"
-    property var notes: []              // { path, title, body, time }, newest first
+    property var notes: []              // { path, title, body, time, plain }, newest first; plain: the title is only the name of the file
     property int at: -1
     readonly property var note: notes[at] ?? null
     property bool loaded: false
@@ -19,8 +19,8 @@ ShellRoot {
 
     Process { id: list; running: true; command: ["python3", root.helper, "list"]; stdout: StdioCollector { onStreamFinished: { try { root.notes = JSON.parse(text); } catch (e) { } root.loaded = true; if (root.fresh || !root.notes.length) root.add(); else root.open(0); } } }
     property bool fresh: false
-    function plain(t) { return t.replace(/^–··· /gm, "[ ] ").replace(/^···– /gm, "[x] "); }
-    function pretty(t) { return t.replace(/^\[ \] /gm, "–··· ").replace(/^\[[xX]\] /gm, "···– "); }
+    function plain(t) { return t.replace(/^–··· /gm, "- [ ] ").replace(/^···– /gm, "- [x] "); }
+    function pretty(t) { return t.replace(/^(?:[-*+] )?\[ \] /gm, "–··· ").replace(/^(?:[-*+] )?\[[xX]\] /gm, "···– "); }
     function open(i) {
         save(); at = i; filling = true;
         title.text = notes[i]?.title ?? ""; body.text = pretty(notes[i]?.body ?? ""); filling = false;
@@ -46,8 +46,8 @@ ShellRoot {
         if (writer.running || !queue.length) return;
         let k = queue[0], n = notes.find(x => x.key === k); queue = queue.slice(1);
         if (!n || !n.path && !n.title && !n.body) return next();
-        writer.key = k; writer.text = (n.title ? "# " + n.title + "\n\n" : "") + n.body;
-        writer.command = ["python3", helper, "save", n.path]; writer.running = true;
+        writer.key = k; writer.text = (n.title && !n.plain ? "# " + n.title + "\n\n" : "") + n.body;
+        writer.command = ["python3", helper, "save", n.path].concat(n.plain && n.title ? [n.title] : []); writer.running = true;
     }
     Process {
         id: writer
@@ -80,10 +80,11 @@ ShellRoot {
         wide: 940; high: 640; least: Qt.size(620, 420)
         closing: () => root.save()
         head: [
-            Pill { icon: 0xf03eb; text: "New"; hint: "Ctrl + N"; activeFocusOnTab: false; onClicked: root.add() },
-            Pill { quiet: true; icon: 0xf01b4; hint: "Throw away"; enabled: root.note !== null; activeFocusOnTab: false; onClicked: root.crumple() }
+            Pill { icon: 0xf03eb; text: "New"; hint: "Ctrl + N"; onClicked: root.add() },
+            Pill { quiet: true; icon: 0xf01b4; hint: "Throw away, Ctrl + Delete"; enabled: root.note !== null; onClicked: root.crumple() }
         ]
         onCalled: what => { if (what === "new") { if (root.loaded) root.add(); else root.fresh = true; } }
+        keys: [["Ctrl  N", "New note"], ["Ctrl  F", "Search"], ["- and a space", "A line to tick off"], ["Ctrl  Enter", "Tick it"], ["= at the end", "Works the line out"], ["Tab", "Writes the answer down"], ["Page Down", "Next note"], ["Ctrl  Delete", "Throw it away"]]
         onKey: event => root.keys(event)
     }
     function keys(event) {
@@ -128,9 +129,9 @@ ShellRoot {
                     readonly property var n: root.notes[modelData] ?? ({ title: "", body: "", time: 0 })
                     readonly property bool on: root.at === modelData
                     readonly property string head: (on ? title.text : n.title) || first(on ? body.text : n.body, 0) || "New note"
-                    function first(t, k) { return (t.split("\n").filter(l => l.trim())[k] ?? "").replace(/^(\[[ xX]\] |–··· |···– )/, ""); }
+                    function first(t, k) { return (t.split("\n").filter(l => l.trim())[k] ?? "").replace(/^((?:[-*+] )?\[[ xX]\] |–··· |···– )/, ""); }
                     width: rows.width; height: 60; radius: 14; color: on ? Qt.alpha(Kit.accent, 0.16) : Qt.alpha(Kit.ink, tap.containsMouse ? 0.05 : 0)
-                    Label { x: 14; y: 11; width: parent.width - 28; text: row.head; color: row.on ? Kit.strong : Kit.ink; font { pixelSize: 14; weight: Font.Medium } }
+                    Label { x: 14; y: 11; width: parent.width - 28; text: row.head; color: row.on ? Kit.strong : Kit.ink; font { pixelSize: 13; weight: Font.Medium } }
                     Label { x: 14; y: 32; width: parent.width - 28; color: Kit.muted; font.pixelSize: 12; text: root.when(row.n.time) + "   " + row.first(row.on ? body.text : row.n.body, (row.on ? title.text : row.n.title) ? 0 : 1) }
                     Tap { id: tap; onClicked: if (!row.on) root.open(row.modelData); else body.forceActiveFocus() }
                 }
@@ -142,7 +143,7 @@ ShellRoot {
         Item {
             id: desk
             anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 6; rightMargin: 18; bottomMargin: 18 }
-            Column { visible: !root.note && root.loaded && !paperBall.visible; anchors.centerIn: parent; spacing: 14; Label { text: root.notes.length ? "Pick a note, or write a new one" : "Nothing here yet"; color: Kit.muted; font.pixelSize: 16 } Pill { anchors.horizontalCenter: parent.horizontalCenter; text: "New note"; strong: true; height: 38; onClicked: root.add() } }
+            Column { visible: !root.note && root.loaded && !paperBall.visible; anchors.centerIn: parent; spacing: 14; Label { text: root.notes.length ? "Pick a note, or write a new one" : "Nothing here yet"; color: Kit.muted; font.pixelSize: 15 } Pill { anchors.horizontalCenter: parent.horizontalCenter; text: "New note"; strong: true; height: 38; onClicked: root.add() } }
             Rectangle {
                 id: sheet
                 anchors.fill: parent
@@ -158,7 +159,10 @@ ShellRoot {
                     font { family: "Outfit"; pixelSize: 26; weight: Font.DemiBold }
                     onTextChanged: root.edited()
                     Label { visible: !title.text; text: "Title"; color: Kit.muted; opacity: 0.7; font: title.font }
-                    Keys.onPressed: event => { if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Down].includes(event.key)) { body.forceActiveFocus(); if (event.key === Qt.Key_Down) body.cursorPosition = 0; event.accepted = true; } else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_Z && Kit.back) { Kit.undo(); event.accepted = true; } else root.keys(event); }
+                    Keys.onPressed: event => { if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Down].includes(event.key)) { body.forceActiveFocus(); if (event.key === Qt.Key_Down) body.cursorPosition = 0; event.accepted = true; } else if (event.text === " " && title.text === "-") {
+                        // A list needs no title
+                        title.text = ""; body.forceActiveFocus(); body.insert(0, body.open + (body.text ? "\n" : "")); body.cursorPosition = body.open.length; event.accepted = true;
+                    } else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_Z && Kit.back) { Kit.undo(); event.accepted = true; } else root.keys(event); }
                 }
                 Flickable {
                     id: page
@@ -168,18 +172,18 @@ ShellRoot {
                         id: body
                         x: 34; width: page.width - 68; height: Math.max(implicitHeight, page.height - 30)
                         color: Kit.ink; wrapMode: TextEdit.Wrap; selectByMouse: true; textFormat: TextEdit.PlainText; selectionColor: Qt.alpha(Kit.accent, 0.35); selectedTextColor: Kit.strong
-                        font { family: "Outfit"; pixelSize: 17 }
+                        font { family: "Outfit"; pixelSize: 18 }
                         cursorDelegate: Rectangle { width: 2; radius: 1; color: Kit.accent; visible: body.activeFocus; SequentialAnimation on opacity { running: body.activeFocus; loops: Animation.Infinite; PauseAnimation { duration: 500 } NumberAnimation { to: 0; duration: 120 } PauseAnimation { duration: 380 } NumberAnimation { to: 1; duration: 120 } } }
                         onTextChanged: {
-                            if (/^\[[ xX]\] /m.test(text)) { let c = cursorPosition; text = root.pretty(text); cursorPosition = Math.min(length, c); return; }       // pasted from somewhere
+                            if (/^(?:[-*+] )?\[[ xX]\] /m.test(text)) { let c = cursorPosition; text = root.pretty(text); cursorPosition = Math.min(length, c); return; }       // pasted from somewhere
                             root.edited(); marks.look();
                         }
                         onWidthChanged: marks.look()
                         onCursorRectangleChanged: { let r = cursorRectangle; if (r.y < page.contentY) page.contentY = r.y; else if (r.y + r.height + 24 > page.contentY + page.height) page.contentY = r.y + r.height + 24 - page.height; }
-                        Label { visible: !body.text; width: body.width; wrapMode: Text.WordWrap; text: "Write something. 12 × 40 = works, and - makes a list"; color: Kit.muted; opacity: 0.8; font.pixelSize: 17 }
+                        Label { visible: !body.text; width: body.width; wrapMode: Text.WordWrap; text: "Write something. 12 × 40 = works, and - makes a list"; color: Kit.muted; opacity: 0.8; font.pixelSize: 18 }
                         function line() { let s = text.lastIndexOf("\n", cursorPosition - 1) + 1, e = text.indexOf("\n", cursorPosition); return { s, e: e < 0 ? length : e, t: text.slice(s, e < 0 ? length : e) }; }
                         // While you write, a box is the same three signs in another order: both are equally wide, so nothing jumps.
-                        // In the file it is [ ] and [x], as everywhere.
+                        // In the file it is - [ ] and - [x], as everywhere.
                         readonly property string open: "–··· "
                         readonly property string done: "···– "
                         readonly property var boxed: /^(–···|···–) /
@@ -257,7 +261,7 @@ ShellRoot {
                                 }
                             }
                         }
-                        Repeater { model: marks.sums; Label { required property var modelData; x: modelData.r.x + 7; y: modelData.r.y; text: modelData.text; color: Kit.accent; font { pixelSize: 17; weight: Font.DemiBold } Tap { onClicked: { Kit.copy(parent.modelData.text.replace(/,/g, "")); Kit.say(parent.modelData.text + " copied"); } } } }
+                        Repeater { model: marks.sums; Label { required property var modelData; x: modelData.r.x + 7; y: modelData.r.y; text: modelData.text; color: Kit.accent; font { pixelSize: 18; weight: Font.DemiBold } Tap { onClicked: { Kit.copy(parent.modelData.text.replace(/,/g, "")); Kit.say(parent.modelData.text + " copied"); } } } }
                     }
                 }
             }

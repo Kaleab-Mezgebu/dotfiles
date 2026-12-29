@@ -55,6 +55,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: kit.zone = text.trim().replace(/^.*zoneinfo\//, "") }
     }
 
+    property bool help: false           // the keys of this app are on show
     property var rest: null             // where the keys go when you are done typing
 
     // ---- What a button does ----

@@ -118,6 +118,10 @@ if [ -n "$changes" ]; then
     rsync -rlpc --backup --backup-dir="$backup/local" local/ ~/.local/
     [ -z "$nvim" ] || rsync -rlpc --backup --backup-dir="$backup/config/nvim" extras/nvim/ ~/.config/nvim/
     if [ -d "$backup" ]; then echo "Your old files are in $backup"; fi
+    # File sizes are written the same way in every app. Yours stays if you chose one
+    if [[ " ${yours[*]} " == *" dolphinrc "* ]] && ! grep -qs '^BinaryUnitDialect' ~/.config/dolphinrc; then
+        kwriteconfig6 --file dolphinrc --group Locale --key BinaryUnitDialect 1 || true
+    fi
 else
     echo "All files are already in place."
     [ -z "$dry" ] || exit 0

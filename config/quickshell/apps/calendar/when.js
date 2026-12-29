@@ -55,3 +55,24 @@ function on(ev, d) {              // does it happen on that day?
     return ev.again === "day" || ev.again === "week" && n % 7 === 0 || ev.again === "month" && d.getDate() === f.getDate() || ev.again === "year" && d.getDate() === f.getDate() && d.getMonth() === f.getMonth();
 }
 function clock(x) { return String(Math.floor(x / 60) % 24).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
+
+// Six colours for plans: the one of the theme first, then five that can be told apart from it and from each other
+function near(a, b) {
+    let lab = c => {
+        let f = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4), r = f(c.r), g = f(c.g), b = f(c.b), q = x => Math.cbrt(Math.max(0, x));
+        let l = q(0.4122 * r + 0.5363 * g + 0.0515 * b), m = q(0.2119 * r + 0.6807 * g + 0.1074 * b), s = q(0.0883 * r + 0.2817 * g + 0.63 * b);
+        return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+    };
+    let p = lab(a), q = lab(b);
+    return 100 * Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+function tones(accent) {
+    let s = Math.max(0.5, Math.min(0.8, accent.hslSaturation + 0.1)), l = Math.max(0.6, Math.min(0.74, accent.hslLightness)), make = h => Qt.hsla(h, s, l, 1);
+    let out = [0.02, 0.115, 0.46, 0.585, 0.78].map(make), k = 0;
+    out.forEach((c, i) => { if (near(accent, c) < near(accent, out[k])) k = i; });
+    if (near(accent, out[k]) < 11) {
+        let rest = [accent].concat(out.filter((_, i) => i !== k)), room = c => Math.min(...rest.map(r => near(c, r)));
+        out[k] = [0.3, 0.9, 0.69, 0.19, 0.06].map(make).reduce((a, b) => room(b) > room(a) ? b : a);
+    }
+    return [accent].concat(out);
+}

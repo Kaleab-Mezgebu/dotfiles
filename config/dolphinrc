@@ -13,6 +13,9 @@ Theme=wallpaper-files
 Places Icons Auto-resize=false
 Places Icons Static Size=22
 
+[Locale]
+BinaryUnitDialect=1
+
 [MainWindow]
 MenuBar=Disabled
 

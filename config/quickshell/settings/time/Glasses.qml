@@ -106,7 +106,7 @@ Item {
                     visible: glasses.names
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 6
-                    IconImage { visible: !!glass.group?.icon; implicitSize: 15; source: glass.group?.icon ?? ""; anchors.verticalCenter: parent.verticalCenter }
+                    Image { visible: !!glass.group?.icon; width: 15; height: 15; sourceSize: Qt.size(22, 22); mipmap: true; source: glass.group?.icon ?? ""; anchors.verticalCenter: parent.verticalCenter }       // the same drawing as in the list: the smallest size has another one
                     Label { width: Math.min(implicitWidth, glasses.slot - 34); text: glass.group?.name ?? ""; color: glass.group?.strong ? App.accent : App.muted; font { pixelSize: glasses.small ? 12 : 13; weight: glass.group?.strong ? Font.DemiBold : Font.Medium } }
                 }
             }

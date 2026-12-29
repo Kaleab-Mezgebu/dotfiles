@@ -55,6 +55,9 @@ ShellRoot {
     // ---- What came in, newest first ----
     // { key, app, entry, icon, title, body, time, urgent, seen, link, file, count }
     property var items: []
+    // The film panel covers their place: they wait until it is closed
+    property bool covered: false
+    Connections { target: Hyprland; function onRawEvent(event) { if (event.data === "movies" && (event.name === "openlayer" || event.name === "closelayer")) root.covered = event.name === "openlayer"; } }
     property var showing: []                    // keys of the pop-ups
     property var live: ({})                     // key -> the notification itself, while its app still knows it
     property int turn: 0                        // goes up when `live` changes
@@ -335,7 +338,7 @@ ShellRoot {
     // ---------------- Pop-ups ----------------
     QtObject { id: place; property var screen }
     LazyLoader {
-        active: root.showing.length > 0
+        active: root.showing.length > 0 && !root.covered
         PanelWindow {
             screen: place.screen ?? Quickshell.screens[0]
             anchors.top: true

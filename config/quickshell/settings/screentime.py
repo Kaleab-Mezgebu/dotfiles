@@ -669,32 +669,7 @@ class Counter:
         now, rows = time.time(), self.rows(day)
         zero = begins(day)
         past = self.book.past(today)
-        apps = {}
-        for begin, end, app in rows:
-            a = apps.setdefault(app, {"app": app, "time": 0, "times": 0, "longest": 0})
-            a["time"] += end - begin
-            a["times"] += 1
-        # Long pieces with one thing: a look elsewhere of less than a minute doesn't end them
-        pieces = []
-        for begin, end, app in rows:
-            for p in reversed(pieces[-4:]):
-                if p[2] == app and begin - p[1] < 60:
-                    p[1] = end
-                    p[3] += end - begin
-                    break
-            else:
-                pieces.append([begin, end, app, end - begin])
-        for begin, end, app, real in pieces:
-            apps[app]["longest"] = max(apps[app]["longest"], end - begin)
-        best = max(pieces, key=lambda p: p[1] - p[0], default=None)
-        # Without a rest: away for three minutes is one
-        stretches = []
-        for begin, end, _ in rows:
-            if stretches and begin - stretches[-1][1] < 180:
-                stretches[-1][1] = end
-            else:
-                stretches.append([begin, end])
-        stretch = max(stretches, key=lambda s: s[1] - s[0], default=None)
+        apps, pieces, best, stretch = self.look_at(rows)
         order = [a for a in self.order(today) if a in apps]
         rest = sorted((a for a in apps if a not in order), key=lambda a: -apps[a]["time"])
         order += rest
@@ -738,6 +713,37 @@ class Counter:
                 "colour": round(self.colour.goal, 3)}
 
     @staticmethod
+    def look_at(rows):
+        """Each app, the pieces with one thing, the longest of those, and the longest time without a rest."""
+        apps = {}
+        for begin, end, app in rows:
+            a = apps.setdefault(app, {"app": app, "time": 0, "times": 0, "longest": 0})
+            a["time"] += end - begin
+            a["times"] += 1
+        # Long pieces with one thing: a look elsewhere of less than a minute doesn't end them
+        pieces = []
+        for begin, end, app in rows:
+            for p in reversed(pieces[-4:]):
+                if p[2] == app and begin - p[1] < 60:
+                    p[1] = end
+                    p[3] += end - begin
+                    break
+            else:
+                pieces.append([begin, end, app, end - begin])
+        for begin, end, app, real in pieces:
+            apps[app]["longest"] = max(apps[app]["longest"], end - begin)
+        best = max(pieces, key=lambda p: p[1] - p[0], default=None)
+        # Without a rest: away for three minutes is one
+        stretches = []
+        for begin, end, _ in rows:
+            if stretches and begin - stretches[-1][1] < 180:
+                stretches[-1][1] = end
+            else:
+                stretches.append([begin, end])
+        stretch = max(stretches, key=lambda s: s[1] - s[0], default=None)
+        return apps, pieces, best, stretch
+
+    @staticmethod
     def share(rows):
         apps = {}
         for begin, end, app in rows:
@@ -747,6 +753,7 @@ class Counter:
     def week(self, day, today):
         first = day - timedelta(days=6)
         past, days = self.book.past(today), []
+        apps, longest, stretch, night = {}, None, None, None
         for n in range(7):
             d = first + timedelta(days=n)
             entry = past.get(str(d))
@@ -758,7 +765,27 @@ class Counter:
                              "apps": {a: round(s) for a, s in entry["apps"].items() if not self.skipped(a)}})
             else:
                 days.append({"day": str(d), "total": 0, "apps": {}})
-        return {"week": days, "today": str(today), "order": self.order(today)[:FEW]}
+            rows = self.rows(d)
+            if not rows:
+                continue
+            found, _, best, awake = self.look_at(rows)
+            for app, one in found.items():
+                a = apps.setdefault(app, {"app": app, "time": 0, "times": 0, "longest": 0})
+                a["time"] += one["time"]
+                a["times"] += one["times"]
+                a["longest"] = max(a["longest"], one["longest"])
+            if not longest or best[1] - best[0] > longest[1] - longest[0]:
+                longest = [*best[:3], str(d)]
+            if not stretch or awake[1] - awake[0] > stretch[1] - stretch[0]:
+                stretch = [*awake, str(d)]
+            eve = past.get(str(d - timedelta(days=1)))
+            if eve and eve.get("last") and 3 * 3600 < rows[0][0] - eve["last"] < 20 * 3600:
+                if not night or rows[0][0] - eve["last"] > night["to"] - night["from"]:
+                    night = {"from": eve["last"], "to": rows[0][0], "day": str(d)}
+        ago = [past.get(str(day - timedelta(days=n)), {}).get("apps", {}) for n in range(13, 0, -1)]
+        for a in apps.values():
+            a["recent"] = [round(d.get(a["app"], 0)) for d in ago] + [round(days[-1]["apps"].get(a["app"], 0))]
+        return {"apps": sorted(apps.values(), key=lambda a: (-a["time"], a["app"])), "longest": longest, "stretch": stretch, "night": night, "week": days, "today": str(today), "order": self.order(today)[:FEW]}
 
 
 def label(app):

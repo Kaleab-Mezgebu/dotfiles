@@ -14,6 +14,8 @@ ShellRoot {
         bare: page === 1
         pen: page === 1 ? "white" : Kit.ink
         onCalled: what => { let i = pages.findIndex(p => p.toLowerCase() === what.toLowerCase()); if (i >= 0) page = i; }
+        keys: (view.item?.keys ?? []).concat([["Ctrl  1  2  3  4", "To another page"]])
+        head: Pill { visible: win.page === 0; quiet: true; icon: 0xf0415; text: "City"; hint: "Add a city, or type its name"; onClicked: view.item.more() }
         onKey: event => { if (view.item?.key) view.item.key(event); }
         Loader {
             id: view

@@ -88,7 +88,7 @@ def ring():
         if d: f.write_text(json.dumps(d, indent=1) + "\n")
     plan()
     for k, w in fresh:
-        if k == "event": subprocess.run(["notify-send", "-a", "Calendar", "-i", "office-calendar", "-t", "30000", "-h", "string:desktop-entry:desktop-calendar", w.get("name") or "Reminder", ("Now" if not w.get("early", 10) else "At " + w["when"]) + ("\n" + w["note"][:200] if w.get("note") else "")])
+        if k == "event": subprocess.run(["notify-send", "-a", "Calendar", "-i", "desktop-calendar", "-t", "30000", "-h", "string:desktop-entry:desktop-calendar", w.get("name") or "Reminder", ("Now" if not w.get("early", 10) else "At " + w["when"]) + ("\n" + w["note"][:200] if w.get("note") else "")])
     if alarms:
         subprocess.run(["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "on" })'], stdout=subprocess.DEVNULL)
         env = dict(os.environ, ALARM_NAME=alarms[0].get("name") or "", ALARM_SOUND=str(bell_sound()), QS_DISABLE_CRASH_HANDLER="1")

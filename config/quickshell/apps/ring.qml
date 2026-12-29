@@ -67,9 +67,9 @@ ShellRoot {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: parent.height * 0.12; spacing: 0
                     Rolling { anchors.horizontalCenter: parent.horizontalCenter; size: Math.round(all.height * 0.15); weight: Font.Light; color: "white"; text: Qt.formatTime(root.now, "HH:mm") }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font { pixelSize: 24; weight: Font.Medium } text: root.over ? (root.sun > 0 ? "Have a good day" : "Ten more minutes") : root.name || "Good morning" }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font { pixelSize: 26; weight: Font.Medium } text: root.over ? (root.sun > 0 ? "Have a good day" : "Ten more minutes") : root.name || "Good morning" }
                 }
-                Label { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: parent.height * 0.07 } color: "white"; font.pixelSize: 17; opacity: root.over ? 0 : 0.95; Behavior on opacity { NumberAnimation { duration: 200 } } text: "Lift the sun to get up, push it down to sleep ten more minutes" }
+                Label { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: parent.height * 0.07 } color: "white"; font.pixelSize: 18; opacity: root.over ? 0 : 0.95; Behavior on opacity { NumberAnimation { duration: 200 } } text: "Lift the sun to get up, push it down to sleep ten more minutes" }
                 // The sun you can hold
                 Item {
                     x: parent.width / 2 - 90; y: parent.height * (sky.y0 - root.sun * 0.2) - 90; width: 180; height: 180

@@ -75,7 +75,11 @@ ShellRoot {
         app: "recorder"; name: "Recorder"
         wide: 820; high: 640; least: Qt.size(600, 460)
         closing: () => { root.stop(); root.empty(); }
-        head: [ Pill { visible: root.it !== null; text: "New recording"; icon: 0xf036c; hint: "R"; activeFocusOnTab: false; onClicked: { root.at = -1; win.focus(); } } ]
+        head: [ Pill { visible: root.it !== null; text: "New recording"; icon: 0xf036c; hint: "R"; onClicked: { root.at = -1; win.focus(); } } ]
+        keys: root.taping ? [["Space", "Stop, and keep it"], ["P", "Pause"], ["M", "Mark this place"], ["Escape", "Throw it away"]]
+            : root.cutting ? [["Enter", "Keep the part as a copy"], ["Space", "Listen to it"], ["X", "Leave it whole"]]
+            : root.it ? [["Space", "Play and pause"], ["Left  Right", "Five seconds"], ["M", "Mark this place"], [",  .", "Mark before, mark after"], ["X", "Cut out a part"], ["N", "A copy without noise"], ["S", "Faster or slower"], ["L", "Again and again"], ["Ctrl  C", "Copy the file"], ["Delete", "Throw it away"], ["R", "New recording"]]
+            : [["Space", "Record"], ["Up  Down", "Open a recording"], ["Ctrl  F", "Find a recording"]]
         onKey: event => {
             let k = event.key;
             if (event.modifiers & Qt.ControlModifier) { if (k === Qt.Key_F && shelf.visible) { hunt.up = true; find.forceActiveFocus(); } else if (k === Qt.Key_C && root.it) copyIt.clicked(); else return; event.accepted = true; return; }
@@ -88,6 +92,7 @@ ShellRoot {
             else if (k === Qt.Key_Escape && root.cutting) root.cutting = false;
             else if (k === Qt.Key_X && root.it) root.cut();
             else if (k === Qt.Key_S && root.it) root.faster();
+            else if (k === Qt.Key_N && root.it) { if (!maker.running) cleanIt.clicked(); }
             else if (k === Qt.Key_L && root.it) root.round = !root.round;
             else if (root.it && (k === Qt.Key_Comma || k === Qt.Key_Period)) root.jump(k === Qt.Key_Period ? 1 : -1);
             else if (k === Qt.Key_Escape && root.taping) root.drop();
@@ -106,7 +111,10 @@ ShellRoot {
                 id: disc
                 property bool turning: false
                 readonly property real level: root.taping && !root.held ? root.levels[root.levels.length - 1] ?? 0 : 0
-                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 6 }
+                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: resting ? Math.max(6, (parent.height - height - 110) / 2) : 6 }
+                // Nothing open: the ring stands in the middle, as large as while you record
+                readonly property bool resting: root.it === null && !root.taping && !tape.ending
+                Behavior on anchors.topMargin { enabled: root.loaded; NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
                 width: Math.min(parent.width - 60, parent.height - 218); height: width
                 // It breathes with your voice
                 Rectangle { anchors.centerIn: parent; readonly property real r: disc.width * (0.44 + disc.level * 0.10); width: r; height: r; radius: r / 2; color: Qt.alpha(Kit.red, root.taping ? 0.13 : 0); Behavior on width { NumberAnimation { duration: 90 } } }
@@ -147,7 +155,7 @@ ShellRoot {
                         readonly property real a: f * Math.PI * 2 - Math.PI / 2
                         width: 34; height: 34; x: disc.width / 2 + Math.cos(a) * disc.width * 0.45 - 17; y: disc.height / 2 + Math.sin(a) * disc.width * 0.45 - 17; z: 3
                         Rectangle { anchors.centerIn: parent; width: 5; height: disc.width * 0.17; radius: 2.5; color: Kit.strong; rotation: grip.a * 180 / Math.PI + 90 }
-                        Rectangle { anchors.centerIn: parent; readonly property real t: grip.index ? -11 : 11; anchors.horizontalCenterOffset: Math.cos(grip.a) * disc.width * 0.075 - Math.sin(grip.a) * t; anchors.verticalCenterOffset: Math.sin(grip.a) * disc.width * 0.075 + Math.cos(grip.a) * t; width: gripOver.pressed ? 24 : 20; height: width; radius: width / 2; color: Kit.strong; border { width: 3; color: Kit.panel } Glyph { anchors.centerIn: parent; code: 0xf0190; color: Kit.bg; font.pixelSize: 11 } }
+                        Rectangle { anchors.centerIn: parent; readonly property real t: grip.index ? -11 : 11; anchors.horizontalCenterOffset: Math.cos(grip.a) * disc.width * 0.075 - Math.sin(grip.a) * t; anchors.verticalCenterOffset: Math.sin(grip.a) * disc.width * 0.075 + Math.cos(grip.a) * t; width: gripOver.pressed ? 24 : 20; height: width; radius: width / 2; color: Kit.strong; border { width: 3; color: Kit.panel } Glyph { anchors.centerIn: parent; code: 0xf0190; color: Kit.bg; font.pixelSize: 12 } }
                         MouseArea {
                             id: gripOver
                             anchors { fill: parent; margins: -8 } cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor; preventStealing: true; property real last
@@ -167,7 +175,7 @@ ShellRoot {
                     Behavior on color { ColorAnimation { duration: 220 } }
                     Rectangle { visible: root.taping; anchors.centerIn: parent; width: parent.width * 0.32; height: width; radius: 7; color: Kit.red }
                     Glyph { visible: !root.taping; anchors.centerIn: parent; code: root.it ? (player.playing ? 0xf03e4 : 0xf040a) : 0xf036c; color: Kit.bg; font.pixelSize: middle.width * 0.42 }
-                    Tap { id: button; onClicked: { win.focus(); if (root.taping) root.stop(); else if (root.it) root.toggle(); else root.start(); } }
+                    Tap { id: button; stop: true; onClicked: win.focus(); onGo: { if (root.taping) root.stop(); else if (root.it) root.toggle(); else root.start(); } }
                 }
             }
             Column {
@@ -201,7 +209,7 @@ ShellRoot {
                     Pill { quiet: !root.round; color: root.round ? Qt.alpha(Kit.accent, 0.3) : Qt.alpha(ink, held ? 0.14 : 0); icon: 0xf0456; hint: root.round ? "Play it once, L" : "Again and again, L"; onClicked: { root.round = !root.round; win.focus(); } }
                     Pill { quiet: true; text: parent.words ? "Mark" : ""; icon: 0xf00c3; hint: "Mark this place, M"; onClicked: { root.mark(); win.focus(); } }
                     Pill { quiet: true; text: parent.words ? "Cut" : ""; icon: 0xf0190; hint: "Keep only a part, X"; onClicked: { root.cut(); win.focus(); } }
-                    Pill { quiet: true; enabled: !maker.running; text: parent.words ? (maker.running && maker.command[2] === "clean" ? "Cleaning" : "Clean") : ""; icon: 0xf0068; hint: "A copy without noise, evenly loud"; onClicked: { root.make("clean", [], root.marks); win.focus(); } }
+                    Pill { id: cleanIt; quiet: true; enabled: !maker.running; text: parent.words ? (maker.running && maker.command[2] === "clean" ? "Cleaning" : "Clean") : ""; icon: 0xf0068; hint: "A copy without noise, evenly loud, N"; onClicked: { root.make("clean", [], root.marks); win.focus(); } }
                     Pill { id: copyIt; quiet: true; icon: 0xf018f; hint: "Copy the file, Ctrl + C"; onClicked: { Kit.run(["sh", "-c", 'printf "%s\\r\\n" "$1" | wl-copy -t text/uri-list', "sh", "file://" + root.it.path.split("/").map(encodeURIComponent).join("/")]); Kit.say("Copied. Paste it in a folder or a chat"); win.focus(); } }
                     Pill { quiet: true; icon: 0xf024b; hint: "Show in Files"; onClicked: Kit.run(["dolphin", "--select", root.it.path]) }
                     Pill { quiet: true; icon: 0xf01b4; hint: "Throw away, Delete"; onClicked: { root.bin(root.at); win.focus(); } }
@@ -216,7 +224,7 @@ ShellRoot {
             Pill { visible: !hunt.up && root.list.length > 3; anchors.right: parent.right; quiet: true; icon: 0xf0349; hint: "Find one, Ctrl + F"; activeFocusOnTab: false; onClicked: { hunt.up = true; find.forceActiveFocus(); } }
             Rectangle {
                 visible: hunt.up; width: parent.width; height: 32; radius: 16; color: Qt.alpha(Kit.ink, 0.09); border { width: 1; color: find.activeFocus ? Qt.alpha(Kit.accent, 0.6) : "transparent" }
-                TextInput { id: find; anchors { fill: parent; leftMargin: 15; rightMargin: 34 } verticalAlignment: TextInput.AlignVCenter; color: Kit.strong; clip: true; selectByMouse: true; font { family: "Outfit"; pixelSize: 14 } onActiveFocusChanged: if (!activeFocus) hunt.up = Qt.binding(() => find.text !== "" || find.activeFocus); Keys.onPressed: event => { if (event.key === Qt.Key_Escape) { text = ""; win.focus(); } else if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key)) { if (shelf.seen.length) root.pick(shelf.seen[0], true); win.focus(); } else return; event.accepted = true; } Label { visible: !find.text; anchors.verticalCenter: parent.verticalCenter; text: "Find a recording"; color: Kit.muted } }
+                TextInput { id: find; anchors { fill: parent; leftMargin: 15; rightMargin: 34 } verticalAlignment: TextInput.AlignVCenter; color: Kit.strong; clip: true; selectByMouse: true; font { family: "Outfit"; pixelSize: 13 } onActiveFocusChanged: if (!activeFocus) hunt.up = Qt.binding(() => find.text !== "" || find.activeFocus); Keys.onPressed: event => { if (event.key === Qt.Key_Escape) { text = ""; win.focus(); } else if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key)) { if (shelf.seen.length) root.pick(shelf.seen[0], true); win.focus(); } else return; event.accepted = true; } Label { visible: !find.text; anchors.verticalCenter: parent.verticalCenter; text: "Find a recording"; color: Kit.muted } }
                 Pill { anchors { right: parent.right } quiet: true; icon: 0xf0156; activeFocusOnTab: false; onClicked: { find.text = ""; win.focus(); } }
             }
         }
@@ -234,7 +242,7 @@ ShellRoot {
                 readonly property bool on: root.at === i
                 width: shelf.width; height: 76; radius: 16; color: on ? Qt.alpha(Kit.accent, 0.16) : Qt.alpha(Kit.ink, tap.containsMouse ? 0.05 : 0)
                 Print { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 58; height: 58; hole: 0.3; line: 1.1; shape: row.r?.shape ?? []; part: row.on ? 1 : 0; rest: Qt.alpha(Kit.ink, 0.62) }
-                Label { x: 82; y: 19; width: parent.width - 96; text: row.r?.name ?? ""; color: row.on ? Kit.strong : Kit.ink; font { pixelSize: 14; weight: Font.Medium } }
+                Label { x: 82; y: 19; width: parent.width - 96; text: row.r?.name ?? ""; color: row.on ? Kit.strong : Kit.ink; font { pixelSize: 13; weight: Font.Medium } }
                 Label { x: 82; y: 41; width: parent.width - 96; color: Kit.muted; font.pixelSize: 12; text: row.r ? root.clock(row.r.ms) + "    " + root.when(row.r.time) : "" }
                 Tap { id: tap; onClicked: { if (row.on) root.toggle(); else root.pick(row.i, true); win.focus(); } }
             }

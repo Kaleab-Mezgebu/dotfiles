@@ -13,6 +13,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
+import app_icons
 import calm_icons
 import palette
 from index import CACHE, write_atomic
@@ -116,6 +117,7 @@ def rofi(c):
                  + "".join(f"    {k}: {c[v]};\n" for k, v in names.items())
                  + f'    panel: {mix(c["bg"], c["text"], .06)};\n    edge: {mix(c["bg"], c["text"], .2)};\n'
                  + f'    cover-image: url("{launcher_cover()}", both);\n}}\n')
+    app_icons.build(c)
     calm_icons.build()
     refresh_launcher()
 

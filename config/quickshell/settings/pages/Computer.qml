@@ -13,7 +13,7 @@ Column {
     Component.onCompleted: App.ask("computer", true)
     readonly property var battery: UPower.displayDevice
     readonly property bool hasBattery: !!c?.battery && !!battery?.isPresent
-    function size(b) { return b >= 1e12 ? (b / 1e12).toFixed(1) + " TB" : Math.round(b / 1e9) + " GB"; }
+    function size(b) { b /= 1073741824; return b >= 1024 ? (b / 1024).toFixed(1) + " TB" : Math.round(b) + " GB"; }
     function long(s) { let h = Math.floor(s / 3600), d = Math.floor(h / 24); return d ? d + (d === 1 ? " day" : " days") : h ? h + (h === 1 ? " hour" : " hours") : Math.max(1, Math.round(s / 60)) + " min"; }
 
     ClippingRectangle {

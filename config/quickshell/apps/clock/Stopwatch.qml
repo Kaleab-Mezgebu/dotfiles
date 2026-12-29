@@ -7,6 +7,7 @@ import qs.kit
 Item {
     id: page
     property var win
+    readonly property var keys: [["Space", "Start and stop"], ["L", "Lap"], ["R", "Reset"]]
     property var s: ({ started: 0, gone: 0, laps: [] })       // started: when it began to run, 0 if it stands; gone: ms before that
     property double now: Date.now()
     readonly property bool going: s.started > 0
@@ -71,7 +72,7 @@ Item {
             readonly property bool best: ms === page.best && page.s.laps.length > 1
             width: list.width; height: 44
             Rectangle { y: 38; height: 3; radius: 1.5; width: parent.width * row.ms / page.worst; color: row.best ? Kit.accent : Qt.alpha(Kit.ink, 0.16) }
-            Label { y: 9; text: "Lap " + (row.n + 1); color: Kit.muted; font.pixelSize: 14 }
+            Label { y: 9; text: "Lap " + (row.n + 1); color: Kit.muted; font.pixelSize: 13 }
             Label { y: 9; x: 74; text: row.best ? "fastest" : row.ms === page.worst && page.s.laps.length > 2 ? "slowest" : ""; color: row.best ? Kit.accent : Kit.muted }
             Label { anchors.right: parent.right; y: 6; text: page.show(row.ms, true); color: Kit.strong; font { pixelSize: 18; weight: Font.Medium; features: { "tnum": 1 } } }
         }
@@ -83,6 +84,6 @@ Item {
         spacing: 10
         Pill { height: 42; implicitWidth: 110; enabled: page.going; text: "Lap"; onClicked: { page.mark(); page.win.focus(); } }
         Pill { height: 42; implicitWidth: 130; strong: true; text: page.going ? "Stop" : page.time ? "Go on" : "Start"; onClicked: { page.start(); page.win.focus(); } }
-        Pill { height: 42; implicitWidth: 110; enabled: page.time > 0; text: "Zero"; onClicked: { page.clear(); page.win.focus(); } }
+        Pill { height: 42; implicitWidth: 110; enabled: page.time > 0; text: "Reset"; onClicked: { page.clear(); page.win.focus(); } }
     }
 }

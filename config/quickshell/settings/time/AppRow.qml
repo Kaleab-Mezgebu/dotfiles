@@ -78,7 +78,7 @@ Item {
                         }
                     }
                     Label { y: 60; width: parent.width; color: App.muted; font { pixelSize: 12; features: { "tnum": 1 } }
-                        text: past.over < 0 ? "The last two weeks" : row.host.names(row.host.plus(row.host.day.day, past.over - past.list.length + 1)) + ", " + row.count.spoken(past.list[past.over]) }
+                        text: past.over < 0 ? "The last two weeks" : row.host.names(row.host.plus((row.host.weekly && row.host.week?.length ? row.host.week[row.host.week.length - 1].day : row.host.day.day), past.over - past.list.length + 1)) + ", " + row.count.spoken(past.list[past.over]) }
                 }
                 Column {
                     id: side
@@ -103,15 +103,15 @@ Item {
                     value: { let i = cap.stops.indexOf(row.limit); return i < 0 ? cap.stops.length - 1 : i; }
                     onMoved: v => App.set(row.key, cap.stops[Math.round(v)] || undefined)
                 }
-                Label { anchors.verticalCenter: parent.verticalCenter; width: 190; font.pixelSize: 12; color: row.limit && row.spare <= 0 ? App.yellow : App.muted
-                    text: !row.limit ? "No limit" : row.count.spoken(row.limit * 60) + (row.host.today ? row.spare > 0 ? ", " + row.count.spoken(row.spare) + " left" : ", reached" : "") }
+                Label { anchors.verticalCenter: parent.verticalCenter; width: 190; font.pixelSize: 12; color: row.limit && row.spare <= 0 && !row.host.weekly ? App.yellow : App.muted
+                    text: !row.limit ? "No limit" : row.count.spoken(row.limit * 60) + (row.host.today && !row.host.weekly ? row.spare > 0 ? ", " + row.count.spoken(row.spare) + " left" : ", reached" : "") }
             }
             Row {
                 visible: !row.host.example
                 x: 26
                 spacing: 8
                 Pill { visible: row.can; icon: 0xf03cc; text: "Go to it"; onClicked: row.host.visit(row.app.app) }
-                Pill { visible: row.limit > 0 && row.spare <= 0 && row.host.today; text: "15 more minutes"; onClicked: row.count.ask({ do: "more", app: row.app.app, minutes: 15 }, () => row.host.load()) }
+                Pill { visible: row.limit > 0 && row.spare <= 0 && row.host.today && !row.host.weekly; text: "15 more minutes"; onClicked: row.count.ask({ do: "more", app: row.app.app, minutes: 15 }, () => row.host.load()) }
                 Pill { quiet: true; text: "Leave it out"; onClicked: { row.host.open = ""; App.set("skip " + row.app.app, true); App.say(row.about[0] + " is left out. Ctrl Z brings it back"); } }
             }
         }

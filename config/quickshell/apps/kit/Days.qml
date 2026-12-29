@@ -31,7 +31,7 @@ Item {
             readonly property bool can: days.past || D.number(d) >= D.number(days.today)
             x: index % 7 * days.width / 7; y: 60 + Math.floor(index / 7) * 34; width: days.width / 7; height: 34
             Rectangle { anchors.centerIn: parent; width: 32; height: 32; radius: 16; color: one.on ? Kit.accent : Qt.alpha(Kit.ink, over.containsMouse ? 0.12 : 0); border { width: one.now && !one.on ? 1.5 : 0; color: Kit.accent } }
-            Label { anchors.centerIn: parent; text: one.d.getDate(); opacity: !one.can ? 0.3 : one.d.getMonth() === days.shown.getMonth() ? 1 : 0.5; color: one.on ? Kit.bg : Kit.strong; font { pixelSize: 14; weight: one.on || one.now ? Font.DemiBold : Font.Normal } }
+            Label { anchors.centerIn: parent; text: one.d.getDate(); opacity: !one.can ? 0.3 : one.d.getMonth() === days.shown.getMonth() ? 1 : 0.5; color: one.on ? Kit.bg : Kit.strong; font { pixelSize: 13; weight: one.on || one.now ? Font.DemiBold : Font.Normal } }
             Rectangle { visible: !one.on && days.busy !== null && days.busy(one.d); anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 } width: 4; height: 4; radius: 2; color: Kit.accent }
             Tap { id: over; enabled: one.can; onClicked: days.picked(one.d) }
         }

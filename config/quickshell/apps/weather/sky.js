@@ -49,3 +49,10 @@ function advice(hours, i, clock) {
     if (now.feels >= 31) return "Dry and hot. Drink enough water.";
     return "It stays dry for now.";
 }
+
+// Where people think in Fahrenheit and miles. An own choice goes first; without a town the computer's language decides
+function warm(kept, imperial) {
+    if (kept?.unit) return kept.unit === "f";
+    let land = kept?.place?.country;
+    return land ? ["United States", "Puerto Rico", "Guam", "Bahamas", "The Bahamas", "Cayman Islands", "Palau", "Micronesia", "Federated States of Micronesia", "Marshall Islands", "Liberia", "American Samoa", "U.S. Virgin Islands", "United States Virgin Islands", "Northern Mariana Islands"].includes(land) : imperial;
+}

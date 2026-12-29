@@ -16,15 +16,26 @@ ShellRoot {
     readonly property string now: line?.words ?? ""
     readonly property var curve: Sums.hasX(now) ? Sums.curve(now, { names, lines: answers.slice(0, here).map(a => a.v), today: new Date() }) : null
 
+    // Something to play with the first time. Your first own sum takes its place, unless you use its numbers
+    readonly property var sample: ["coffee = 3.50", "coffee × 22", "#2 × 12"]
+    function tidy() {
+        if (!kept.value?.example) return false;
+        let own = lines.count === 4 ? lines.get(3).words.trim() : "", same = lines.count >= 3 && sample.every((s, i) => lines.get(i).words === s);
+        if (same && !own && lines.count === 4) return false;
+        let go = same && lines.count === 4 && !/coffee|#\s*\d/i.test(own);
+        if (go) { lines.remove(0, 3); count(); }
+        kept.put(Object.assign({}, kept.value, { example: false }));
+        return go;
+    }
     Store {
         id: kept
         name: "calculator"
-        first: ({ lines: ["coffee = 3.50", "coffee × 22", "#2 × 12"], pulled: false })
+        first: ({ lines: root.sample.concat([""]), pulled: false, example: true })
         onArrived: if (!lines.count) { for (let t of value.lines ?? []) lines.append({ words: t, chance: Math.random() }); if (!lines.count) lines.append({ words: "", chance: 0.5 }); root.count(); Qt.callLater(() => root.go(lines.count - 1)); }
     }
     ListModel { id: lines }
     Timer { id: saving; interval: 400; onTriggered: root.save() }
-    function save() { let l = []; for (let i = 0; i < lines.count; i++) l.push(lines.get(i).words); kept.put({ lines: l, pulled: kept.value?.pulled ?? false }); }
+    function save() { let l = []; for (let i = 0; i < lines.count; i++) l.push(lines.get(i).words); kept.put({ lines: l, pulled: kept.value?.pulled ?? false, example: kept.value?.example ?? false }); }
 
     function count() {
         let all = [], n = {}, today = new Date();
@@ -40,6 +51,7 @@ ShellRoot {
     function go(i) { i = Math.max(0, Math.min(lines.count - 1, i)); here = i; let it = sheet.itemAt(i); if (it) { it.take(); Qt.callLater(show); } }
     function show() { let it = sheet.itemAt(here); if (!it) return; let top = it.y, end = it.y + it.height; if (end > view.contentY + view.height) view.contentY = end - view.height; else if (top < view.contentY) view.contentY = top; }
     function enter() {
+        if (lines.get(here).words.trim() && tidy()) here = 0;
         if (here === lines.count - 1) { if (!lines.get(here).words.trim()) return; lines.append({ words: "", chance: Math.random() }); count(); }
         let to = here + 1;
         Qt.callLater(() => go(to));
@@ -64,9 +76,10 @@ ShellRoot {
         id: win
         app: "calculator"; name: "Calculator"
         wide: 440; high: 690; least: Qt.size(340, 480)
-        closing: () => root.save()
+        closing: () => { root.tidy(); root.save(); }
+        keys: [["Enter", "Next line"], ["Up  Down", "Another line"], ["#2", "The answer of line 2"], ["tax = 15", "A name for a number"], ["x", "Draws a curve"], ["Ctrl  C", "Copy the answer"], ["Ctrl  L", "Clean sheet"]]
         onKey: event => { if (event.text && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) && event.text >= " ") { root.go(root.here); root.type(event.text); event.accepted = true; } }
-        head: Pill { quiet: true; icon: 0xf01b4; hint: "Clean sheet"; activeFocusOnTab: false; onClicked: root.clear() }
+        head: Pill { quiet: true; icon: 0xf01b4; hint: "Clean sheet, Ctrl + L"; onClicked: root.clear() }
 
         Flickable {
             id: view
@@ -159,7 +172,7 @@ ShellRoot {
                                     return s + safe(w.slice(at));
                                 }
                             }
-                            Label { visible: !input.text && row.now; anchors.verticalCenter: parent.verticalCenter; text: lines.count > 1 ? "" : "Try 15% off 80, or 5 km in miles"; color: Kit.muted; opacity: 0.8; font.pixelSize: 16 }
+                            Label { visible: !input.text && row.now; anchors.verticalCenter: parent.verticalCenter; text: lines.count > 1 ? "" : "Try 15% off 80, or 5 km in miles"; color: Kit.muted; opacity: 0.8; font.pixelSize: 15 }
 
                             // Pulling a number
                             MouseArea {
@@ -257,7 +270,7 @@ ShellRoot {
                             width: parent.width - 8; height: parent.height - 8; radius: 15
                             color: key.c === "=" ? Kit.accent : Qt.alpha(Kit.ink, (key.sign ? 0.1 : key.index % 5 === 4 ? 0.03 : 0.055) + (tap.containsMouse ? 0.05 : 0) + down * 0.08)
                             scale: 1 - down * 0.07
-                            Label { visible: key.c !== "back"; anchors.centerIn: parent; text: key.c; color: key.c === "=" ? Kit.bg : key.sign ? Kit.accent : Kit.strong; font { pixelSize: 23; weight: Font.Medium } }
+                            Label { visible: key.c !== "back"; anchors.centerIn: parent; text: key.c; color: key.c === "=" ? Kit.bg : key.sign ? Kit.accent : Kit.strong; font { pixelSize: 26; weight: Font.Medium } }
                             Glyph { visible: key.c === "back"; anchors.centerIn: parent; code: 0xf0b5c; color: Kit.ink; font.pixelSize: 20 }
                         }
                         Tap {
