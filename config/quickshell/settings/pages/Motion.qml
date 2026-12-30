@@ -52,6 +52,7 @@ Item {
             property real light: 0
             property var trail: []
             property var grab: null             // held: [where on the window, from 0 to 1]
+            property var held: [0, 0]           // where it was held last
             property point finger
 
             function begin(what) {
@@ -89,8 +90,12 @@ Item {
             function advance(yours) {
                 let t = grab || act === "drop" ? yours : yours / slow, was = box, hold = null;
                 time += t;
-                if (grab) {
-                    box = [finger.x / zoom - grab[0] * 640, finger.y / zoom - grab[1] * 420, 640, 420];
+                if (act === "drop") {
+                    // Caught while it was still opening: it goes on growing around the finger. Only the hand bends it, not the growing
+                    let grow = 1 - Math.exp(-14 * yours), w = 640 - box[2] < 1 ? 640 : box[2] + (640 - box[2]) * grow, h = w * 420 / 640;
+                    let x = grab ? finger.x / zoom : box[0] + held[0] * box[2], y = grab ? finger.y / zoom : box[1] + held[1] * box[3];
+                    was = [was[0] + held[0] * (was[2] - w), was[1] + held[1] * (was[3] - h), w, h];
+                    box = [x - held[0] * w, y - held[1] * h, w, h];
                     hold = grab;
                 } else if (act === "close") {
                     let p = Math.min(1, time * page.speed / 0.19), k = 1 - 0.7 * p * p;
@@ -162,7 +167,7 @@ Item {
                 enabled: cloth.live
                 function over(x, y) { let b = cloth.box, u = (x / cloth.zoom - b[0]) / b[2], v = (y / cloth.zoom - b[1]) / b[3]; return cloth.act !== "close" && u >= 0 && u <= 1 && v >= 0 && v <= 1 ? [u, v] : null; }
                 cursorShape: cloth.grab ? Qt.ClosedHandCursor : containsMouse && (cloth.time, over(mouseX, mouseY)) ? Qt.OpenHandCursor : Qt.ArrowCursor
-                onPressed: mouse => { let g = over(mouse.x, mouse.y); if (!g) { mouse.accepted = false; return; } cloth.begin("drop"); cloth.finger = Qt.point(mouse.x, mouse.y); cloth.grab = g; }
+                onPressed: mouse => { let g = over(mouse.x, mouse.y); if (!g) { mouse.accepted = false; return; } cloth.begin("drop"); cloth.finger = Qt.point(mouse.x, mouse.y); cloth.held = g; cloth.grab = g; }
                 onPositionChanged: mouse => { if (cloth.grab) cloth.finger = Qt.point(mouse.x, mouse.y); }
                 onReleased: letGo()
                 onCanceled: letGo()
