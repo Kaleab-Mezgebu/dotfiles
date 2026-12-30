@@ -165,7 +165,7 @@ Apart from the packages, nothing outside your home folder is touched. Running it
 
 Press `Super` + `I`, or open *Settings* from the app launcher. Changes show at once, and typing searches everything.
 
-- **Windows, theme and motion:** gaps, corners, borders, blur, tiling, how springy windows are, or a new theme every day.
+- **Windows, theme and motion:** gaps, corners, borders, blur, tiling, how windows bend (like cloth, rubber, jelly, water, honey or paper), or a new theme every day.
 - **Screens:** drag them to where they stand. A new resolution goes back by itself after 15 seconds, unless you keep it.
 - **Night light** at your own times or with the sun, worked out on your computer without looking anything up online.
 - **Idle and lock:** drag each step along a line of time, and try all 20 idle screens.

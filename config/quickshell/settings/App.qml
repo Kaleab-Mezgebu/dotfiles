@@ -276,6 +276,8 @@ Singleton {
         else run([here + door + "/toggle.sh"]);
     }
     signal wantedItem(Item item)         // bring this row into view
+    property real scrolled: 0           // how far the page is scrolled
+    property real covered: 0            // how much of its top stays put, over the rows
     function icon(name) { return !name ? "" : name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, true) || Quickshell.iconPath("application-x-executable", true); }
     function chooseApp(kind, id) {
         let f = Object.assign({}, facts), a = Object.assign({}, f.apps);

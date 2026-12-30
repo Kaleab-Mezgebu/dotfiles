@@ -5,6 +5,7 @@
 //   first    what it is before you change it; Hyprland's own options tell this themselves
 //   then     what has to be started again after a change (see App.qml)
 //   words    more words to find it by
+//   when     only usable while this setting is on; or a list, while all of them are
 //   needs    only shown when true: touchpad, battery, light
 
 const pages = [
@@ -57,9 +58,12 @@ const all = [
     // ---- Motion ----
     { page: "motion", group: "", key: "animations.enabled", title: "Motion", detail: "Off: everything appears at once, and the battery lasts a little longer", kind: "switch", words: "animations effects disable reduce" },
     { page: "motion", group: "", key: "motion.speed", title: "Speed", kind: "slider", min: 0.4, max: 1.6, step: 0.05, first: 1, say: percent, when: "animations.enabled", words: "faster slower snappy" },
-    { page: "motion", group: "", key: "motion.bend", title: "Bend", detail: "How much windows give, like cloth", kind: "slider", min: 0, max: 1.5, step: 0.05, first: 1, say: v => v ? percent(v) : "Stiff", when: "animations.enabled", words: "wobble jelly silk" },
-    { page: "motion", group: "", key: "motion.light", title: "Rim of light", detail: "A flash of your theme's colour when a window opens", kind: "switch", first: true, when: "animations.enabled", words: "glow flare flash" },
-    { page: "motion", group: "", key: "motion.swoop", title: "Windows fly in", detail: "When you go to another workspace", kind: "switch", first: true, when: "animations.enabled", words: "workspace switch swoop" },
+    { page: "motion", group: "", key: "motion.bend", title: "Bend", detail: "How much windows give, like cloth", kind: "slider", min: 0, max: 1.5, step: 0.05, first: 1, say: v => v ? percent(v) : "Stiff", when: "animations.enabled", words: "wobble" },
+    { page: "motion", group: "bends", key: "motion.swing", title: "Ripples", detail: "How long a window keeps swinging", kind: "slider", min: 0, max: 1, step: 0.05, first: 0, say: v => v ? percent(v) : "None", when: ["animations.enabled", "motion.bend"], words: "how it bends bounce wobble damping" },
+    { page: "motion", group: "bends", key: "motion.weight", title: "Weight", detail: "A heavy window takes longer to straighten", kind: "slider", min: 0.6, max: 2.5, step: 0.05, first: 1, say: percent, when: ["animations.enabled", "motion.bend"], words: "how it bends heavy light slow soft stiff" },
+    { page: "motion", group: "bends", key: "motion.crease", title: "Creases", detail: "It folds like paper instead of curving", kind: "switch", first: false, when: ["animations.enabled", "motion.bend"], words: "how it bends fold paper sharp" },
+    { page: "motion", group: "Extras", key: "motion.light", title: "Rim of light", detail: "A flash of your theme's colour when a window opens", kind: "switch", first: true, when: "animations.enabled", words: "glow flare flash" },
+    { page: "motion", group: "Extras", key: "motion.swoop", title: "Windows fly in", detail: "When you go to another workspace", kind: "switch", first: true, when: "animations.enabled", words: "workspace switch swoop" },
 
     // ---- Night light ----
     { page: "night", group: "", key: "night.mode", title: "When", kind: "choice", first: "times", options: [["off", "Off"], ["times", "My times"], ["sun", "With the sun"]], then: "night", words: "schedule automatic sunrise" },
@@ -126,6 +130,7 @@ const all = [
 // Parts of a page that aren't one of the rows above, only for the search
 const more = [
     { page: "theme", title: "Change the theme", words: "wallpaper colours random surprise background" },
+    { page: "motion", title: "How it bends", words: "fabric cloth rubber jelly water honey paper silk wobble material" },
     { page: "motion", title: "Try the motion", words: "demo show preview" },
     { page: "screens", title: "Resolution", words: "size sharp blurry pixels" },
     { page: "screens", title: "Refresh rate", words: "hertz hz smooth fps 60 120 144" },

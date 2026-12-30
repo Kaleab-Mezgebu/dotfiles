@@ -223,6 +223,7 @@ ShellRoot {
                     anchors { fill: parent; topMargin: 62 }
                     contentHeight: holder.height + 28
                     boundsBehavior: Flickable.StopAtBounds
+                    onContentYChanged: App.scrolled = contentY
                     clip: true
                     property real pulled: 0
                     Behavior on contentY { id: glide; enabled: false; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
@@ -242,7 +243,7 @@ ShellRoot {
                         target: App
                         function onWantedItem(item) {
                             let p = item.mapToItem(view.contentItem, 0, 0), y = view.contentY, to = y;
-                            if (p.y < y + 12) to = p.y - 30;
+                            if (p.y < y + 12 + App.covered) to = p.y - 30 - App.covered;
                             else if (p.y + item.height > y + view.height - 12) to = p.y + item.height - view.height + 30;
                             else return;
                             glide.enabled = true;

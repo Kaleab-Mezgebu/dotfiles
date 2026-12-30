@@ -13,7 +13,7 @@ FocusScope {
     readonly property string kind: s?.kind ?? ""
     readonly property var value: key ? App.value(key) : undefined
     readonly property bool changed: key !== "" && kind !== "app" && App.changed(key)
-    readonly property bool usable: !s?.when || !!App.value(s.when)
+    readonly property bool usable: [].concat(s?.when ?? []).every(k => !!App.value(k))
     readonly property bool on: s?.on ? s.on.includes(value) : !!value
     readonly property var control: loader.item
     function flip() { App.set(key, s.on ? (on ? s.off : s.on.includes(App.first(key)) ? App.first(key) : s.on[0]) : !on); }

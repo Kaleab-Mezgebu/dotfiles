@@ -2,88 +2,203 @@ import QtQuick
 import Quickshell
 import qs
 import "../parts"
-// The window you see is moved by the same spring as the real ones, only slower, so you can see it.
-Column {
+import "../cloth.js" as Cloth
+// The window you see is bent by the same sums as the real ones, only slower, so you can see it. You can also grab it.
+Item {
     id: page
     width: parent?.width ?? 0
-    spacing: 18
+    height: stage.tall + 18 + rows.height
     readonly property real speed: App.value("motion.speed") ?? 1
     readonly property real bend: App.value("motion.bend") ?? 1
     readonly property bool on: App.value("animations.enabled") ?? true
+    readonly property bool crease: !!App.value("motion.crease")
+    readonly property var mix: Cloth.mix(speed, bend, App.value("motion.swing") ?? 0, App.value("motion.weight") ?? 1)
     readonly property var feels: [["calm", "Calm"], ["silk", "Silk"], ["quick", "Quick"]]
     readonly property var sets: ({ calm: [true, 0.6, 0.6, false, false], silk: [true, 1, 1, true, true], quick: [true, 1.45, 0.7, false, true] })
     readonly property var keys: ["animations.enabled", "motion.speed", "motion.bend", "motion.light", "motion.swoop"]
     readonly property string feel: !on ? "" : Object.keys(sets).find(f => sets[f].every((v, i) => App.same(App.value(keys[i]), v))) ?? ""
 
+    // The preview stays in view while you scroll, a little smaller
     Card {
         id: stage
-        width: parent.width; height: 236
+        readonly property real tall: 236
+        y: App.scrolled
+        width: parent.width; height: Math.max(176, tall - App.scrolled)
         clip: true
+        Component.onCompleted: App.covered = Qt.binding(() => stage.height + 10)
+        Component.onDestruction: App.covered = 0
         Canvas {
             id: cloth
             anchors.fill: parent
-            property real time: 0
-            readonly property real slow: 9
+            readonly property int slow: 5
             readonly property bool live: stage.Window.active && page.on
-            FrameAnimation { running: cloth.live; onTriggered: { cloth.time += Math.min(frameTime, 0.05); cloth.requestPaint(); } }
-            onLiveChanged: requestPaint()
-            Connections { target: App; function onAccentChanged() { cloth.requestPaint(); } function onChosenChanged() { cloth.requestPaint(); } }
-            // Where a spring is after t seconds, from 0 to 1, and how fast it goes
-            function spring(t, k, c) {
-                if (t <= 0) return [0, 0];
-                let w = Math.sqrt(k), z = Math.min(0.999, c / (2 * w)), d = w * Math.sqrt(1 - z * z), e = Math.exp(-z * w * t);
-                return [1 - e * (Math.cos(d * t) + z * w / d * Math.sin(d * t)), e * w * w / d * Math.sin(d * t) / w];
+            readonly property real room: height - 42            // above the buttons
+            readonly property real zoom: Math.max(20, room) * 0.67 / 420      // it stands for a window of 640 x 420
+            readonly property real reach: Math.min(1000, width / zoom - 640 - 200)
+            readonly property real startX: (width / zoom - 640 - reach) / 2
+            readonly property real startY: (room / zoom - 420) / 2
+            function home(side) { return [startX + side * reach, startY, 640, 420]; }
+
+            property var sheet: Cloth.sheet(9)
+            property var from: home(0)          // where it sets off, and where it goes
+            property var goal: home(0)
+            property var box: home(0)
+            property var fabric: page.mix.silk
+            property var pace: [2000, 88]       // the springs in motion.lua that open and move windows
+            property int side: 0
+            property string act: "rest"         // open, fly, drop, close or rest
+            property real time: 0               // since this act began, in the window's own seconds
+            property real quiet: 0              // how long it has been still, in yours
+            property real light: 0
+            property var trail: []
+            property var grab: null             // held: [where on the window, from 0 to 1]
+            property point finger
+
+            function begin(what) {
+                act = what; time = 0; quiet = 0; trail = [];
+                if (what === "open") { from = [goal[0] + 256, goal[1] + 168, 128, 84]; box = from; sheet = Cloth.sheet(page.crease ? 3 : 9); fabric = page.mix.silk; pace = [2000, 88]; light = 1; }
+                else if (what === "fly") { from = box; side = 1 - side; goal = home(side); fabric = page.mix.gust; pace = [1100, 66]; light = 1; }
+                else if (what === "drop") { from = goal = box; fabric = page.mix.silk; }
             }
+            function stand() { goal = from = box = home(side); act = "rest"; trail = []; light = 0; grab = null; sheet = Cloth.sheet(page.crease ? 3 : 9); requestPaint(); }
+            function next() { if (act === "open" || act === "drop") begin("fly"); else if (act === "fly") begin("close"); else begin("open"); }
+            // A new choice shows at once, not at the end of the old swing
+            function changed() {
+                if (!live) return stand();
+                if (sheet.n !== (page.crease ? 3 : 9)) sheet = Cloth.sheet(page.crease ? 3 : 9);
+                if (grab) fabric = page.mix.silk;
+                else if (time > 0.25 || act === "rest") { goal = home(side); begin("open"); }      // opening shows the fabric best
+                else fabric = act === "fly" ? page.mix.gust : page.mix.silk;
+            }
+            Connections { target: page; function onMixChanged() { cloth.changed(); } function onCreaseChanged() { cloth.changed(); } }
+            onLiveChanged: live ? begin("open") : stand()
+            onStartXChanged: settle()
+            onStartYChanged: settle()
+            // Another size of the stage: carry on from the same moment
+            function settle() {
+                if (grab || !box) return;
+                let was = goal, now = home(side), move = b => b.map((v, i) => i < 2 ? v + now[i] - was[i] : v);
+                goal = now; from = move(from); box = move(box);
+                requestPaint();
+            }
+
+            FrameAnimation {
+                running: cloth.live
+                onTriggered: { cloth.advance(Math.min(frameTime, 0.05)); if (cloth.quiet < 0.15 || cloth.light > 0) cloth.requestPaint(); }       // nothing to draw while it is still
+            }
+            function advance(yours) {
+                let t = grab || act === "drop" ? yours : yours / slow, was = box, hold = null;
+                time += t;
+                if (grab) {
+                    box = [finger.x / zoom - grab[0] * 640, finger.y / zoom - grab[1] * 420, 640, 420];
+                    hold = grab;
+                } else if (act === "close") {
+                    let p = Math.min(1, time * page.speed / 0.19), k = 1 - 0.7 * p * p;
+                    box = [goal[0] + 320 * (1 - k), goal[1] + 210 * (1 - k), 640 * k, 420 * k];
+                } else if (act === "open" || act === "fly") {
+                    let p = 1 - Cloth.spring(pace[0] * page.speed * page.speed, pace[1] * page.speed, time)[0];
+                    box = from.map((v, i) => v + (goal[i] - v) * p);
+                }
+                Cloth.push(sheet, was, box, fabric.intensity, hold);
+                let far = Cloth.swing(sheet, fabric.k, fabric.c, t);
+                light = Math.max(0, light - yours / 1.1);
+                if (act === "close") { if (time * page.speed > 0.19) quiet += yours; if (quiet > 0.35) { goal = home(side); next(); } return; }
+                quiet = !grab && far < 2.5 && time > 0.12 ? quiet + yours : 0;
+                if (quiet > (act === "drop" ? 0.9 : 0.55)) next();
+            }
+
+            Connections { target: App; function onAccentChanged() { cloth.requestPaint(); } function onChosenChanged() { cloth.requestPaint(); } }
+            // Around the window, as points on the screen
+            function outline() {
+                let n = page.crease ? 2 : 8, all = [], r = Math.min(0.2, (App.value("decoration.rounding") ?? 0) / zoom / box[2]), q = r * box[2] / box[3];
+                let add = (u, v) => { let p = Cloth.at(sheet, box, u, v); all.push([p[0] * zoom, p[1] * zoom]); };
+                let sides = [[r, 0, 1 - r, 0], [1, q, 1, 1 - q], [1 - r, 1, r, 1], [0, 1 - q, 0, q]];
+                let corners = [[1 - r, q, -90], [1 - r, 1 - q, 0], [r, 1 - q, 90], [r, q, 180]];
+                sides.forEach((s, i) => {
+                    for (let k = 0; k <= n; k++) add(s[0] + (s[2] - s[0]) * k / n, s[1] + (s[3] - s[1]) * k / n);
+                    if (r > 0) for (let k = 1; k < 5; k++) { let a = (corners[i][2] + 18 * k) * Math.PI / 180; add(corners[i][0] + r * Math.cos(a), corners[i][1] + q * Math.sin(a)); }
+                });
+                return all;
+            }
+            function draw(g, points) { g.beginPath(); points.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
             onPaint: {
                 let g = getContext("2d");
                 g.clearRect(0, 0, width, height);
-                let W = 178, H = 112, y = 40, left = 46, right = width - left - W, cycle = 2.3;
-                let turn = Math.floor(time / cycle), t = time - turn * cycle, there = turn % 2 === 0;
-                let k = 1100 * page.speed * page.speed, c = 66 * page.speed;
-                let draw = (ago, strength, solid) => {
-                    let [p, v] = page.on ? spring((t - 0.25 - ago) / slow, k, c) : [t > 0.25 ? 1 : 0, 0];
-                    if (solid < 1 && (p <= 0.001 || p > 0.985)) return;
-                    let x = there ? left + (right - left) * p : right - (right - left) * p, way = there ? 1 : -1;
-                    let b = -way * v * page.bend * 120;             // the cloth trails behind
-                    let r = App.value("decoration.rounding") ?? 0;
-                    g.beginPath();
-                    g.moveTo(x + r + b * 0.35, y);
-                    g.quadraticCurveTo(x + W / 2 + b * 0.2, y + b * 0.12, x + W - r + b * 0.35, y);
-                    g.quadraticCurveTo(x + W + b * 0.35, y, x + W + b * 0.3, y + r);
-                    g.bezierCurveTo(x + W - b * 0.3, y + H * 0.35, x + W - b * 0.3, y + H * 0.65, x + W + b * 0.3, y + H - r);
-                    g.quadraticCurveTo(x + W + b * 0.35, y + H, x + W - r + b * 0.35, y + H);
-                    g.quadraticCurveTo(x + W / 2 + b * 0.2, y + H - b * 0.12, x + r + b * 0.35, y + H);
-                    g.quadraticCurveTo(x + b * 0.35, y + H, x + b * 0.3, y + H - r);
-                    g.bezierCurveTo(x - b * 0.3, y + H * 0.65, x - b * 0.3, y + H * 0.35, x + b * 0.3, y + r);
-                    g.quadraticCurveTo(x + b * 0.35, y, x + r + b * 0.35, y);
-                    g.closePath();
-                    if (solid === 1) {
-                        g.fillStyle = Qt.tint(App.bg, Qt.alpha(App.accent, 0.13));
-                        g.fill();
-                        let glow = App.value("motion.light") && page.on ? Math.max(0, 1 - (t - 0.25) / 1.1) * (t > 0.25 ? 1 : 0) : 0;
-                        if (glow > 0.02) { g.lineWidth = 9; g.strokeStyle = Qt.alpha(App.accent, 0.16 * glow); g.stroke(); g.lineWidth = 4; g.strokeStyle = Qt.alpha(App.accent, 0.3 * glow); g.stroke(); }
-                        g.save(); g.clip();
-                        for (let i = 0; i < 5; i++) { g.fillStyle = Qt.alpha(App.ink, 0.13); g.fillRect(x + 18 + b * (0.3 - 0.55 * Math.sin(Math.PI * (i + 1.4) / 6.4)), y + 20 + i * 16, [96, 132, 76, 118, 58][i], 6); }
-                        g.restore();
-                    }
-                    g.lineWidth = solid === 1 ? 1.5 : 1;
-                    g.strokeStyle = Qt.alpha(App.accent, strength);
-                    g.stroke();
-                };
+                g.lineJoin = "round";
+                let here = 1;
+                if (act === "open") here = Math.min(1, time * page.speed / 0.05);
+                else if (act === "close") here = Math.max(0, 1 - time * page.speed / 0.19);
+                if (here <= 0) return;
+                let now = outline();
                 // Where it was a moment ago
-                if (page.on) for (let i = 7; i > 0; i--) draw(i * 0.075, 0.34 * (1 - i / 8), 0);
-                draw(0, 0.95, 1);
+                if (act === "fly") {
+                    trail.forEach((p, i) => { draw(g, p); g.lineWidth = 1; g.strokeStyle = Qt.alpha(App.accent, 0.3 * (i + 1) / trail.length); g.stroke(); });
+                    let last = trail[trail.length - 1];
+                    if (!last || Math.hypot(last[0][0] - now[0][0], last[0][1] - now[0][1]) > 14) trail.push(now);
+                    else if (trail.length && time > 0.1) trail.shift();
+                    if (trail.length > 7) trail.shift();
+                }
+                g.globalAlpha = here;
+                draw(g, now);
+                g.fillStyle = Qt.tint(App.bg, Qt.alpha(App.accent, 0.13));
+                g.fill();
+                let glow = App.value("motion.light") && page.on ? light : 0;
+                if (glow > 0.02) { g.lineWidth = 9; g.strokeStyle = Qt.alpha(App.accent, 0.16 * glow); g.stroke(); g.lineWidth = 4; g.strokeStyle = Qt.alpha(App.accent, 0.3 * glow); g.stroke(); }
+                g.lineWidth = 1.5; g.strokeStyle = Qt.alpha(App.accent, 0.95); g.stroke();
+                // A few lines of text, bent along with it
+                g.lineCap = "round"; g.lineWidth = Math.max(1, 17 * zoom * box[2] / 640); g.strokeStyle = Qt.alpha(App.ink, 0.15);
+                [0.54, 0.74, 0.43, 0.66, 0.33].forEach((long, i) => {
+                    g.beginPath();
+                    for (let k = 0; k <= 8; k++) { let p = Cloth.at(sheet, box, 0.11 + long * k / 8, 0.2 + i * 0.15); if (k) g.lineTo(p[0] * zoom, p[1] * zoom); else g.moveTo(p[0] * zoom, p[1] * zoom); }
+                    g.stroke();
+                });
+                g.globalAlpha = 1;
+            }
+            MouseArea {
+                id: hand
+                anchors.fill: parent
+                hoverEnabled: true
+                preventStealing: true
+                enabled: cloth.live
+                function over(x, y) { let b = cloth.box, u = (x / cloth.zoom - b[0]) / b[2], v = (y / cloth.zoom - b[1]) / b[3]; return cloth.act !== "close" && u >= 0 && u <= 1 && v >= 0 && v <= 1 ? [u, v] : null; }
+                cursorShape: cloth.grab ? Qt.ClosedHandCursor : containsMouse && (cloth.time, over(mouseX, mouseY)) ? Qt.OpenHandCursor : Qt.ArrowCursor
+                onPressed: mouse => { let g = over(mouse.x, mouse.y); if (!g) { mouse.accepted = false; return; } cloth.begin("drop"); cloth.finger = Qt.point(mouse.x, mouse.y); cloth.grab = g; }
+                onPositionChanged: mouse => { if (cloth.grab) cloth.finger = Qt.point(mouse.x, mouse.y); }
+                onReleased: letGo()
+                onCanceled: letGo()
+                function letGo() { if (cloth.grab) { cloth.grab = null; cloth.begin("drop"); } }
             }
         }
-        Label { x: 18; anchors { bottom: parent.bottom; bottomMargin: 18 } text: page.on ? "Slowed down " + cloth.slow + " times" : "Everything appears at once"; color: App.muted; font.pixelSize: 12 }
+        Label { x: 18; width: buttons.x - 30; anchors { bottom: parent.bottom; bottomMargin: 18 } text: !page.on ? "Everything appears at once" : cloth.grab || cloth.act === "drop" ? "At its real speed" : (stage.width > 560 ? "Slowed down " + cloth.slow + " times. " : "") + "Grab it and shake it"; color: App.muted; font.pixelSize: 12 }
         Row {
+            id: buttons
             anchors { right: parent.right; bottom: parent.bottom; margins: 12 }
             spacing: 8
             Choice { options: page.feels; value: page.feel; onPicked: f => { let c = {}; page.keys.forEach((k, i) => c[k] = page.sets[f][i]); App.setAll(c); } }
             Pill { text: "Try it for real"; strong: true; enabled: !show.running; onClicked: { demo.visible = true; show.restart(); } }
         }
     }
-    Group { page: "motion"; name: "" }
+    Item {
+        y: stage.y + stage.height + 8
+        width: parent.width; height: Math.max(0, page.height - y)
+        clip: true
+        Column {
+            id: rows
+            y: stage.tall + 18 - parent.y
+            width: parent.width
+            spacing: 18
+            Group { page: "motion"; name: "" }
+            Column {
+                width: parent.width
+                spacing: 7
+                Label { x: 4; text: "How it bends"; color: App.muted; font { pixelSize: 12; weight: Font.Medium } }
+                Fabrics { enabled: page.on && page.bend > 0 }
+                Item { width: 1; height: 1 }
+                Group { page: "motion"; name: "bends"; title: "" }
+            }
+            Group { page: "motion"; name: "Extras" }
+        }
+    }
 
     // A real window that comes and goes twice
     FloatingWindow {

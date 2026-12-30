@@ -4,10 +4,18 @@
 local settings = require("settings")
 local M = {}
 local silk, gust -- how windows bend: when opening or dragged, and quicker when flying in
+local calm = 600 -- how long a window that flew in needs to come to rest, in ms
+-- A number from the Settings app; a slip in the file made by hand counts as not chosen
+local function number(key, first, low, high)
+	local value = settings.get(key, first)
+	return type(value) == "number" and math.max(low, math.min(high, value)) or first
+end
 
 -- Speed and bend come from the Settings app; 1 is how it was designed
 function M.tune()
 	local speed, bend = settings.get("motion.speed", 1), settings.get("motion.bend", 1)
+	-- How they bend. swing: 0 comes to rest at once, 1 keeps rippling; weight: how many times longer a bend lasts
+	local swing, weight = number("motion.swing", 0, 0, 1), number("motion.weight", 1, 0.6, 2.5)
 
 	-- Damping is how quickly a spring calms down: lower bounces more
 	local function spring(name, stiffness, damping)
@@ -38,14 +46,23 @@ function M.tune()
 	hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 5, spring = "bloom", style = "slidefadevert 60%" })
 
 	-- Windows bend like silk when they open, move or change size. intensity: how far they bend;
-	-- lower stiffness: softer cloth (at most 1000); lower damping: more ripples
+	-- lower stiffness: softer cloth (at most 1000); lower damping: more ripples.
+	-- The preview in the Settings app does the same sums: quickshell/settings/cloth.js
 	local function cloth(intensity, stiffness, damping)
+		stiffness, damping = math.min(1000, stiffness * speed * speed), math.min(damping * speed, 80)
+		local rest = (damping / 2 / math.sqrt(stiffness)) ^ (1 - swing) * 0.12 ^ swing -- 1: no ripple at all
+		stiffness = stiffness / weight ^ 2
+		damping = 2 * math.sqrt(stiffness) * rest
+		local mass = math.min(1, 1000 / stiffness) -- stiffer than Hyprland allows: a lighter cloth does the same
 		return {
 			enabled = bend > 0, intensity = math.min(0.98, intensity * bend),
-			stiffness = math.min(1000, stiffness * speed * speed), damping = math.min(damping * speed, 80), mesh = 32,
+			stiffness = math.min(1000, stiffness * mass), damping = damping * mass, mass = mass, -- rounding must not pass 1000
+			mesh = settings.get("motion.crease", false) and 3 or 32, -- in how many places it can bend: few make creases
 		}
 	end
 	silk, gust = cloth(0.6, 900, 50), cloth(0.95, 620, 42)
+	silk.intensity = math.min(silk.intensity, 0.9 / weight ^ 0.25) -- a heavy window lags further: more would fold its corner over
+	calm = math.max(600, math.floor(250 + 8800 * gust.mass / gust.damping))
 	hl.config({ decoration = { wobble = silk } })
 end
 M.tune()
@@ -164,7 +181,7 @@ hl.on("workspace.active", safely(function(workspace)
 	end, { timeout = 1, type = "oneshot" })
 	hl.timer(function()
 		if mine == flights then hl.config({ decoration = { wobble = silk } }) end
-	end, { timeout = 600, type = "oneshot" })
+	end, { timeout = calm, type = "oneshot" })
 	flare(0.8, 150)
 end))
 
